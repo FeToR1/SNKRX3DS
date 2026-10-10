@@ -1,0 +1,23 @@
+{
+    "configurations": [
+        {
+            "name": "Nintendo 3DS",
+            "compilerPath": "C:/devkitPro/devkitARM/bin/arm-none-eabi-gcc.exe",
+            "compilerArgs": [
+                "-march=armv6k",
+                "-mtune=mpcore",
+                "-mfloat-abi=hard",
+                "-mtp=soft"
+            ],
+            "intelliSenseMode": "windows-gcc-arm",
+            "includePath": [
+                "${workspaceFolder}/source",
+                "C:/devkitPro/libctru/include"
+            ],
+            "defines": ["__3DS__"],
+            "cStandard": "gnu11",
+            "cppStandard": "gnu++11"
+        }
+    ],
+    "version": 4
+}

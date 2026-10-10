@@ -1,0 +1,3 @@
+[submodule "upstream/SNKRX"]
+	path = upstream/SNKRX
+	url = https://github.com/a327ex/SNKRX.git

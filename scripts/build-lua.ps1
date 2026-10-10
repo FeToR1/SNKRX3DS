@@ -1,0 +1,171 @@
+param([switch]$Azahar, [switch]$Original)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$runtimeDir = Join-Path $projectRoot '.tools\lovepotion-3.0.2'
+$archivePath = Join-Path $runtimeDir 'runtime.zip'
+$runtimePath = Join-Path $runtimeDir 'lovepotion.3dsx'
+$outputDir = Join-Path $projectRoot 'dist'
+$targetName = if ($Original) { 'snkrx3ds-game' } else { 'snkrx3ds-lua' }
+$gamePath = Join-Path $outputDir ($targetName + '.love')
+$outputPath = Join-Path $outputDir ($targetName + '.3dsx')
+$runtimeUrl = 'https://github.com/lovebrew/lovepotion/releases/download/3.0.2/Nintendo.3DS-8c7140b.zip'
+$expectedHash = 'eb25e6f8d6e7a40bfee29a619f07faab4f7296a4bdbdaa8f14d7a8aa0912b132'
+
+New-Item -ItemType Directory -Path $runtimeDir, $outputDir -Force | Out-Null
+if (-not (Test-Path -LiteralPath $archivePath)) {
+    Write-Output 'Downloading LOVE Potion 3.0.2 (Nintendo 3DS)...'
+    Invoke-WebRequest -Uri $runtimeUrl -OutFile $archivePath -UseBasicParsing
+}
+if ((Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedHash) {
+    throw 'LOVE Potion archive checksum mismatch. Remove the cached runtime.zip and retry.'
+}
+
+# Always extract the executable from the verified archive.
+$archive = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
+try {
+    $entry = $archive.GetEntry('lovepotion.3dsx')
+    if ($null -eq $entry) { throw 'lovepotion.3dsx is missing in the runtime archive.' }
+    [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $runtimePath, $true)
+} finally { $archive.Dispose() }
+
+if ($Azahar) {
+    $patchedPath = Join-Path $runtimeDir ($targetName + '-runtime-azahar.3dsx')
+    $sdPath = if ($Original) { 'sdmc:/snkrx3ds-game.3dsx' } else { 'sdmc:/lovepotion.3dsx' }
+    & (Join-Path $PSScriptRoot 'patch-lovepotion-azahar.ps1') -InputPath $runtimePath -OutputPath $patchedPath -ApplicationPath $sdPath
+    $runtimePath = $patchedPath
+    $outputPath = Join-Path $outputDir ($targetName + '-azahar.3dsx')
+}
+
+if (Test-Path -LiteralPath $gamePath) { Remove-Item -LiteralPath $gamePath }
+$game = [System.IO.Compression.ZipFile]::Open($gamePath, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    $sourceFolder = if ($Original) { 'port' } else { 'prototype' }
+    $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
+    foreach ($fileName in $files) {
+        $sourcePath = Join-Path $projectRoot ($sourceFolder + '\' + $fileName)
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $game, $sourcePath, $fileName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
+    if ($Original) {
+        $upstreamPath = Join-Path $projectRoot 'upstream\SNKRX'
+        foreach ($source in (Get-ChildItem -LiteralPath $upstreamPath -Recurse -File -Filter '*.lua')) {
+            $relative = $source.FullName.Substring($upstreamPath.Length + 1).Replace('\', '/')
+            if ($relative -eq 'conf.lua') { continue }
+            if ($relative -eq 'main.lua') { $relative = 'snkrx.lua' }
+            if ($relative -eq 'engine/game/gameobject.lua') {
+                $sourceText = & (Join-Path $PSScriptRoot 'patch-game-physics.ps1') -SourceText ([System.IO.File]::ReadAllText($source.FullName))
+                $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
+                $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+                try { $writer.Write($sourceText) } finally { $writer.Dispose() }
+                continue
+            }
+            if ($relative -eq 'objects.lua') {
+                $sourceText = & (Join-Path $PSScriptRoot 'patch-game-stats.ps1') -SourceText ([System.IO.File]::ReadAllText($source.FullName))
+                $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
+                $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+                try { $writer.Write($sourceText) } finally { $writer.Dispose() }
+                continue
+            }
+            if ($relative -eq 'player.lua') {
+                $sourceText = [System.IO.File]::ReadAllText($source.FullName)
+                $start = '    local target_distance = 10.4*(self.follower_index or 0)'
+                $finish = '    if p then'
+                $startIndex = $sourceText.IndexOf($start)
+                $finishIndex = $sourceText.IndexOf($finish, $startIndex)
+                if ($startIndex -lt 0 -or $finishIndex -lt 0 -or $sourceText.LastIndexOf($start) -ne $startIndex) {
+                    throw 'Upstream follower movement changed; review the shared history lookup.'
+                }
+                $originalLookup = $sourceText.Substring($startIndex, $finishIndex - $startIndex)
+                if (-not $originalLookup.Contains('p = self.parent.previous_positions[i-1]')) {
+                    throw 'Upstream follower point selection changed; review the optimization.'
+                }
+                $sourceText = $sourceText.Substring(0, $startIndex) +
+                    "    local p = require('optimizations').followPoint(self.parent, 10.4*(self.follower_index or 0))`n`n" +
+                    $sourceText.Substring($finishIndex)
+                $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
+                $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+                try { $writer.Write($sourceText) } finally { $writer.Dispose() }
+                continue
+            }
+            if ($relative -eq 'engine/game/group.lua') {
+                $sourceText = & (Join-Path $PSScriptRoot 'patch-game-group.ps1') -SourceText ([System.IO.File]::ReadAllText($source.FullName))
+                $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
+                $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+                try { $writer.Write($sourceText) } finally { $writer.Dispose() }
+                continue
+            }
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $game, $source.FullName, $relative, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $game, (Join-Path $upstreamPath 'LICENSE'), 'SNKRX-LICENSE',
+            [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $game, (Join-Path $upstreamPath 'README.md'), 'SNKRX-README.md',
+            [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        $textureDir = Join-Path $projectRoot '.tools\game-textures'
+        New-Item -ItemType Directory -Path $textureDir -Force | Out-Null
+        $tex3ds = 'C:\devkitPro\tools\bin\tex3ds.exe'
+        if (-not (Test-Path -LiteralPath $tex3ds)) { throw 'tex3ds is required to convert original images. Install devkitPro 3ds-dev.' }
+        $imageSizes = New-Object System.Text.StringBuilder
+        [void]$imageSizes.AppendLine('return {')
+        foreach ($image in (Get-ChildItem -LiteralPath (Join-Path $upstreamPath 'assets\images') -File -Filter '*.png')) {
+            $png = [System.IO.File]::ReadAllBytes($image.FullName)
+            $imageWidth = [uint32]($png[16] * 16777216 + $png[17] * 65536 + $png[18] * 256 + $png[19])
+            $imageHeight = [uint32]($png[20] * 16777216 + $png[21] * 65536 + $png[22] * 256 + $png[23])
+            [void]$imageSizes.AppendLine(('  ["' + $image.BaseName + '"] = {' + $imageWidth + ', ' + $imageHeight + '},'))
+            $texture = Join-Path $textureDir ($image.BaseName + '.t3x')
+            if (-not (Test-Path -LiteralPath $texture) -or (Get-Item -LiteralPath $texture).LastWriteTimeUtc -lt $image.LastWriteTimeUtc) {
+                & $tex3ds -f rgba8888 -z auto -o $texture $image.FullName
+                if ($LASTEXITCODE -ne 0) { throw "Texture conversion failed: $($image.Name)" }
+            }
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $game, $texture, ('assets/images/' + $image.BaseName + '.t3x'),
+                [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+        [void]$imageSizes.AppendLine('}')
+        $sizeEntry = $game.CreateEntry('image_sizes.lua')
+        $sizeWriter = New-Object System.IO.StreamWriter($sizeEntry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+        try { $sizeWriter.Write($imageSizes.ToString()) } finally { $sizeWriter.Dispose() }
+    }
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+        $game, (Join-Path $projectRoot 'docs\lovepotion-license.md'), 'lovepotion-license.md',
+        [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+} finally { $game.Dispose() }
+
+# Official manual-fusing format: runtime binary followed by a .love ZIP.
+$temporaryPath = $outputPath + '.tmp'
+$output = [System.IO.File]::Create($temporaryPath)
+try {
+    foreach ($part in @($runtimePath, $gamePath)) {
+        $inputStream = [System.IO.File]::OpenRead($part)
+        try { $inputStream.CopyTo($output) } finally { $inputStream.Dispose() }
+    }
+} finally { $output.Dispose() }
+
+try {
+    if (Test-Path -LiteralPath $outputPath) {
+        [System.IO.File]::Replace($temporaryPath, $outputPath, [NullString]::Value)
+    } else {
+        [System.IO.File]::Move($temporaryPath, $outputPath)
+    }
+} catch {
+    throw "Cannot replace $outputPath. Stop emulation of this file in Azahar and build again. The previous build is preserved."
+} finally {
+    if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath }
+}
+
+Write-Output "Built: $outputPath"
+if ($Original -and -not $Azahar) {
+    $sdArchivePath = Join-Path $outputDir 'snkrx3ds-game-sd.zip'
+    if (Test-Path -LiteralPath $sdArchivePath) { Remove-Item -LiteralPath $sdArchivePath }
+    $sdArchive = [System.IO.Compression.ZipFile]::Open($sdArchivePath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $sdArchive, $outputPath, '3ds/snkrx3ds-game/snkrx3ds-game.3dsx',
+            [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    } finally { $sdArchive.Dispose() }
+    Write-Output "SD card archive: $sdArchivePath"
+}

@@ -1,0 +1,64 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "3DS: build",
+            "type": "process",
+            "command": "C:/devkitPro/msys2/usr/bin/bash.exe",
+            "args": [
+                "-lc",
+                "cd -- \"$(cygpath -u \"$1\")\" && make",
+                "snkrx3ds-build",
+                "${workspaceFolder}"
+            ],
+            "options": {"cwd": "${workspaceFolder}"},
+            "group": {"kind": "build", "isDefault": true},
+            "problemMatcher": ["$gcc"],
+            "presentation": {"reveal": "always", "panel": "shared"}
+        },
+        {
+            "label": "3DS: build Lua prototype",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "${workspaceFolder}/scripts/build-lua.ps1"
+            ],
+            "options": {"cwd": "${workspaceFolder}"},
+            "group": "build",
+            "problemMatcher": [],
+            "presentation": {"reveal": "always", "panel": "shared"}
+        },
+        {
+            "label": "3DS: build Lua for Azahar",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "${workspaceFolder}/scripts/build-lua.ps1", "-Azahar"
+            ],
+            "options": {"cwd": "${workspaceFolder}"},
+            "group": "build",
+            "problemMatcher": [],
+            "presentation": {"reveal": "always", "panel": "shared"}
+        },
+        {
+            "label": "3DS: build original SNKRX",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/build-lua.ps1", "-Original"],
+            "options": {"cwd": "${workspaceFolder}"},
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "3DS: build original SNKRX for Azahar",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/build-lua.ps1", "-Original", "-Azahar"],
+            "options": {"cwd": "${workspaceFolder}"},
+            "group": "build",
+            "problemMatcher": []
+        }
+    ]
+}
