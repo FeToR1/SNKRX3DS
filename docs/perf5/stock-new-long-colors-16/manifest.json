@@ -1,0 +1,15 @@
+{
+  "case": "stock-new-long-colors-16",
+  "game": "dist\\snkrx3ds-perf5.love",
+  "runtime": "D:\\Coding\\SNKRX3DS\\.tools\\lovepotion-luajit-build\\lovepotion.3dsx",
+  "enemies": 16,
+  "frames": 1200,
+  "roster": "colors",
+  "level": 1,
+  "game_sha256": "e30c184cac98ad1c760f673dd4f921bd2694f963ee31134fe55dc1ad007deb9a",
+  "runtime_sha256": "a79bad06f308de57338f6ff7de5fa9319c87eb0b57e93a89c0b77b781f6cffbe",
+  "payload_sha256": "31f70660ea351150609e9ac3689135fc4c5a23af08f9e82d459ceaf425a735ae",
+  "settings_sha256": "d2fdb29ce5eda6bc3c95ee73c324d8d3c0575c1246508c4aae205b745914363c",
+  "source_commit": "0ea6e97792990e32c5f0a067cb6faafdd24f6fc9",
+  "clock": "emulated guest wall time; host FPS not independently recorded in stock-loop metrics"
+}

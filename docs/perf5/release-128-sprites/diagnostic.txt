@@ -1,0 +1,8 @@
+complete
+mode=sprites
+policy=one
+isolate=none
+steps=0
+lua=Lua 5.1
+vm=LuaJIT 2.1.1788856981
+jit=false

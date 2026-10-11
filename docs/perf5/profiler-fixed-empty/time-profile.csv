@@ -1,0 +1,8 @@
+phase,vmstate,stack,samples
+draw,C,diagnostic.lua:90;diagnostic.lua:182;[builtin#21];[love "boot.lua"]:459,1
+housekeeping,C,diagnostic.lua:193;[builtin#21];[love "boot.lua"]:459,9
+draw,C,diagnostic.lua:88;diagnostic.lua:182;[builtin#21];[love "boot.lua"]:459,1
+wait,C,diagnostic.lua:168;[builtin#21];[love "boot.lua"]:459,909
+sleep,C,diagnostic.lua:185;[builtin#21];[love "boot.lua"]:459,55
+housekeeping,I,diagnostic.lua:194;[builtin#21];[love "boot.lua"]:459,1
+present,C,diagnostic.lua:121;diagnostic.lua:182;[builtin#21];[love "boot.lua"]:459,19

@@ -1,0 +1,13 @@
+{
+  "lua": "luajit",
+  "source_commit": "c6ffc141a8762b41703f9287d63d93622a13dd8f",
+  "jit": false,
+  "ffi": false,
+  "system_allocator": true,
+  "library_sha256": "742fe67955012e8460f597892e58d7dfde45e58e2d7665c1241e7d90517d713e",
+  "runtime_sha256": "7c790d96b84e17e3b040fb68d214a4ae9d250be7955eb7dbee5b42d6278406a3",
+  "box2d": "3ds portlibs 2.4.1",
+  "timer_object": null,
+  "hash_seed": "CTR PS_GenerateRandomBytes",
+  "note": "Same compiled backend objects; matched public headers when --keep-lua uses the full LuaJIT build. Diagnostic library overrides require their own tests."
+}

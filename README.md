@@ -7,13 +7,18 @@ Homebrew-порт [SNKRX](https://github.com/a327ex/SNKRX) для **New 3DS / Ne
 верхний экран для арены, нижний — для сенсорного магазина и состояния команды.
 Сборка с прежним интерфейсом сохраняется отдельно. Стабильные 60 FPS в тяжёлом бою
 пока не достигнуты; новые результаты на физической консоли ещё нужно измерить.
-Измерения, ограничения и проверенные сценарии: [итоговый отчёт](docs/final-report.md).
+PERF5 использует интерпретатор LuaJIT без JIT/FFI и исправляет накопление лишних ожиданий кадра.
+При 100% CPU в Azahar: около 58 FPS с четырьмя героями и 8 врагами; около 32 FPS
+в длительном бою с 16 врагами. Тяжёлые атаки и 32 врага всё ещё заметно просаживают FPS.
+Измерения, ограничения и проверенные сценарии: [отчёт PERF5](docs/perf5-report.md).
+Предыдущая версия и её результаты: [PERF4](docs/final-report.md).
 
 ## Сборка основной игры
 
 В PowerShell из папки проекта, после установки devkitPro и зависимостей из отчёта:
 
 ```powershell
+scripts/build-luajit.ps1
 scripts/build-native.ps1
 scripts/build-lua.ps1 -Original -Native -UI New
 scripts/build-lua.ps1 -Original -Native -UI New -Azahar
@@ -21,6 +26,11 @@ scripts/build-lua.ps1 -Original -Native -UI Legacy -OutputName snkrx3ds-game-leg
 scripts/build-lua.ps1 -Original -Native -UI Legacy -OutputName snkrx3ds-game-legacy -Azahar
 python scripts/verify-game-build.py
 ```
+
+`build-native.ps1` по умолчанию собирает LuaJIT; контрольная версия доступна через
+`-Lua Lua51`. Экспериментальный профилировщик (`build-luajit.ps1 -Profiler`) и
+нативные прототипы (`build-native.ps1 -Prototypes`) предназначены для исследований;
+обычная сборка их не включает.
 
 Для SD: `dist/snkrx3ds-game.3dsx` в `3ds/snkrx3ds-game/`; все ресурсы уже внутри.
 Открыть **Homebrew Launcher → snkrx3ds-game**. Вариант Legacy:

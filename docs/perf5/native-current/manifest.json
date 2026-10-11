@@ -1,0 +1,8 @@
+{
+  "runtime_sha256": "183d569e0114c8de4a10620977546be4bf637da00f63dde9ef7cc3a36e5cc4f0",
+  "settings_sha256": "d2fdb29ce5eda6bc3c95ee73c324d8d3c0575c1246508c4aae205b745914363c",
+  "steps_per_mode": 180,
+  "warmup": 30,
+  "cpu": 100,
+  "new_3ds": true
+}

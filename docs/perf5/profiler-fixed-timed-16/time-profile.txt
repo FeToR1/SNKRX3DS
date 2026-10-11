@@ -1,0 +1,4 @@
+samples=2471
+interval_ms=4
+callback_ms=307.834182
+metric=elapsed residency; native states include waits

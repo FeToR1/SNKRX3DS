@@ -1,0 +1,44 @@
+{
+  "New": {
+    "tested_payload_identical": true,
+    "artifacts": {
+      "dist\\snkrx3ds-game.3dsx": {
+        "sha256": "515e79fd88a13b2a0e436a0e5262729c0ce70b0cf550ae2f686177b7a7c1d0a5",
+        "bytes": 3876440
+      },
+      "dist\\snkrx3ds-game-azahar.3dsx": {
+        "sha256": "d3291b222a30a4b358fc92c3a12ff8d8e443aec7f0d0c7787d7b39dd5a0aed96",
+        "bytes": 3876440
+      },
+      "dist\\snkrx3ds-game.love": {
+        "sha256": "16d3edda617cc2f1b17d122fd4998ddf000d81a22f89d728466fee501cbedc47",
+        "bytes": 254488
+      },
+      "dist\\snkrx3ds-game-sd.zip": {
+        "sha256": "724bf71344cd19971caa4c6433fcc2a802ced9c748b19ec59ee25c256fc40148",
+        "bytes": 2021384
+      }
+    }
+  },
+  "Legacy": {
+    "tested_payload_identical": true,
+    "artifacts": {
+      "dist\\snkrx3ds-game-legacy.3dsx": {
+        "sha256": "9886844c55c5bf74b82c8d6895be54d61a2f090df69678271df59bf8d196ac4a",
+        "bytes": 3876443
+      },
+      "dist\\snkrx3ds-game-legacy-azahar.3dsx": {
+        "sha256": "05b166fc723301963081bbf2ffc7e07640c2d790e13484472c326e31e52ea280",
+        "bytes": 3876443
+      },
+      "dist\\snkrx3ds-game-legacy.love": {
+        "sha256": "aa6084a1afbe791c90020768c985e76f2325c243c6ba8c0b80147bb2bbe742ca",
+        "bytes": 254491
+      },
+      "dist\\snkrx3ds-game-legacy-sd.zip": {
+        "sha256": "1f8517e884511299e1d164633e09019b4474adc6bb7779ccf0cf5d1c31e40819",
+        "bytes": 2021412
+      }
+    }
+  }
+}

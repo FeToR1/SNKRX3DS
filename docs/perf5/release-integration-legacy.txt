@@ -1,0 +1,8 @@
+complete
+PASS: START enters the original shop
+PASS: Touch pointer and A buy once, deduct original price and save
+PASS: A/GO enters the original arena
+PASS: Both controller turn inputs move the original party
+PASS: Original pause/resume remains functional
+PASS: Level completion preserves the party and reaches shop level 2
+PASS: Death and original restart reset the run

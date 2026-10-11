@@ -1,0 +1,1 @@
+EXCLUDED: initial optional sampler crashed with Undefined Instruction, PC 0x0003002C. No completed CSV or accepted FPS. Fixed host/target LJ_HASPROFILE flag is tested in profiler-fixed-* cases. Release library and executable remained unchanged.

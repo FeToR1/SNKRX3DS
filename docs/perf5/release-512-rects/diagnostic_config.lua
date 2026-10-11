@@ -1,0 +1,1 @@
+return {timeProfile=false,scopes=false,verifyDense=false,denseSeparation=false,particleValues=false,particles=false,earlyFrame=true,virtualClock=false,probe=true,game=false, mode='shapes',policy='one',isolate='none',sleep=true,enemies=8,steps=240,frames=240,primitives=512,profile='none',interval=5000}
