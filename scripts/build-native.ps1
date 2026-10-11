@@ -1,4 +1,5 @@
-param([switch]$SkipConfigure, [ValidateSet('Lua51','LuaJIT')][string]$Lua = 'LuaJIT', [switch]$Prototypes)
+param([switch]$SkipConfigure, [ValidateSet('Lua51','LuaJIT')][string]$Lua = 'LuaJIT', [switch]$Prototypes,
+    [ValidateSet('On','Off')][string]$Optimizations = 'On')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourceDir = Join-Path $projectRoot '.tools\lovepotion-src'
@@ -22,10 +23,15 @@ foreach ($patch in @('patch-box2d-probe.py','patch-body-health.py','patch-triang
     & python (Join-Path $PSScriptRoot $patch)
     if ($LASTEXITCODE -ne 0) { throw "Runtime patch failed: $patch" }
 }
+& python (Join-Path $PSScriptRoot 'patch-optimization-switch.py')
+if ($LASTEXITCODE -ne 0) { throw 'Optimization switch patch failed.' }
+& python (Join-Path $PSScriptRoot 'patch-audio-pitch.py')
+if ($LASTEXITCODE -ne 0) { throw 'Audio pitch patch failed.' }
 $unixRoot = '/' + $projectRoot.Substring(0,1).ToLowerInvariant() + $projectRoot.Substring(2).Replace('\','/')
 if ($unixRoot.Contains("'")) { throw 'Apostrophes in the project path are unsupported by this build wrapper.' }
 $bash = 'C:\devkitPro\msys2\usr\bin\bash.exe'
 $buildName = if ($Lua -eq 'LuaJIT') { 'lovepotion-luajit-build' } else { 'lovepotion-build' }
+if ($Optimizations -eq 'Off') { $buildName += '-unoptimized' }
 $luaOptions = '-DSNKRX_LUAJIT_LIBRARY= -DSNKRX_LUAJIT_INCLUDE='
 if ($Lua -eq 'LuaJIT') {
     if (-not (Test-Path -LiteralPath (Join-Path $projectRoot '.tools\luajit-build.json'))) {
@@ -34,12 +40,15 @@ if ($Lua -eq 'LuaJIT') {
     $luaOptions = "-DSNKRX_LUAJIT_LIBRARY='$unixRoot/.tools/luajit-src/src/libluajit.a' -DSNKRX_LUAJIT_INCLUDE='$unixRoot/.tools/luajit-src/src'"
 }
 $prototypeValue = if ($Prototypes) { 'ON' } else { 'OFF' }
+$optimizationValue = $Optimizations.ToUpperInvariant()
 $cachePath = Join-Path $projectRoot ".tools\$buildName\CMakeCache.txt"
 $configuredPrototype = (Test-Path -LiteralPath $cachePath) -and
     (Select-String -LiteralPath $cachePath -SimpleMatch "SNKRX_PERF5_PROTOTYPES:BOOL=$prototypeValue" -Quiet)
-if (-not $SkipConfigure -or -not $configuredPrototype) {
+$configuredOptimizations = (Test-Path -LiteralPath $cachePath) -and
+    (Select-String -LiteralPath $cachePath -SimpleMatch "SNKRX_OPTIMIZATIONS:BOOL=$optimizationValue" -Quiet)
+if (-not $SkipConfigure -or -not $configuredPrototype -or -not $configuredOptimizations) {
     $ErrorActionPreference = 'Continue'
-    & $bash -lc ("/opt/devkitpro/portlibs/3ds/bin/arm-none-eabi-cmake -S '$unixRoot/.tools/lovepotion-src' -B '$unixRoot/.tools/$buildName' -DCMAKE_BUILD_TYPE=Release $luaOptions -DSNKRX_PERF5_PROTOTYPES=$prototypeValue")
+    & $bash -lc ("/opt/devkitpro/portlibs/3ds/bin/arm-none-eabi-cmake -S '$unixRoot/.tools/lovepotion-src' -B '$unixRoot/.tools/$buildName' -DCMAKE_BUILD_TYPE=Release $luaOptions -DSNKRX_PERF5_PROTOTYPES=$prototypeValue -DSNKRX_OPTIMIZATIONS=$optimizationValue")
     $configureExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($configureExit -ne 0) { throw 'Runtime configuration failed. See docs/final-report.md for required portlibs.' }
@@ -55,9 +64,12 @@ foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $projectRoot 'native') 
     $sourceHashes[$file.Name] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
 }
 @{runtime_commit=$commit; https_commit='e1b77046dd3cf1a9f61ddeb63cb39d47c844c089';
-  lua=$Lua; prototypes=[bool]$Prototypes; native_sources=$sourceHashes;
+  lua=$Lua; prototypes=[bool]$Prototypes; optimizations=$Optimizations; native_sources=$sourceHashes;
   binary_sha256=(Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash;
   native_sha256=(Get-FileHash -LiteralPath (Join-Path $projectRoot 'native\snkrx_native.cpp') -Algorithm SHA256).Hash;
   compiler='devkitARM; Release; native -O3 -ffp-contract=off'} |
-    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $projectRoot ".tools\native-$Lua-build.json") -Encoding UTF8
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $projectRoot ".tools\native-$Lua-$Optimizations-build.json") -Encoding UTF8
+if ($Optimizations -eq 'On') {
+    Copy-Item -LiteralPath (Join-Path $projectRoot ".tools\native-$Lua-$Optimizations-build.json") -Destination (Join-Path $projectRoot ".tools\native-$Lua-build.json") -Force
+}
 Write-Output "Built native runtime: $binary"

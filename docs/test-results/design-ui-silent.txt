@@ -1,0 +1,22 @@
+complete
+PASS: Touch menu enters the original shop
+PASS: Touch release outside a card cancels purchase
+PASS: Long hero touch shows top-screen details and release never buys
+PASS: Quick touch buys exactly once, deducts original price, removes card and saves
+PASS: Touch lock uses original handler
+PASS: Touch reroll costs the original 2 gold
+PASS: Unrelated touch release cannot buy or release another touch
+PASS: Extra character preview preserves gameplay RNG
+PASS: Touch reorder changes and saves the original party order
+PASS: Touch reserve sale uses the original reserve and price handler
+PASS: Shop shows artifact icons; long touch inspects without buying XP
+PASS: Nine-item paging, 5-gold XP, item level-up and original 20-gold sale
+PASS: Touch GO enters original arena
+PASS: Stylus holds turn left/right, drag switches sides, release stops; upper screen excludes team HUD
+PASS: Larger touch options invoke original pause/resume
+PASS: Original level-completion handler returns to shop level 2
+PASS: Original third-level passive choice, transition and save reach level 4
+PASS: Battle artifact icons support long-touch details on the upper screen
+PASS: B tap between fixed steps still pauses
+PASS: Death and touch restart reset original run
+PASS: Twelve-hero team layout renders at native screen resolution

@@ -9,7 +9,7 @@ parser.add_argument('--game', type=Path)
 parser.add_argument('--enemies', type=int, default=8)
 parser.add_argument('--frames', type=int, default=120)
 parser.add_argument('--heroes', type=int, choices=(1, 2, 3, 4), default=1)
-parser.add_argument('--scenario', choices=('stress', 'integration', 'native', 'render', 'perf6','perf6-mass'), default='stress')
+parser.add_argument('--scenario', choices=('stress', 'integration', 'native', 'render', 'perf6','perf6-mass','audio'), default='stress')
 parser.add_argument('--native', action='store_true')
 parser.add_argument('--roster', choices=('classic', 'colors', 'projectiles'), default='classic')
 parser.add_argument('--unit-level', type=int, choices=(1, 3), default=1)
@@ -42,7 +42,7 @@ with ZipFile(args.game or root / 'dist/snkrx3ds-game.love') as source, ZipFile(o
         target.writestr(item.filename, data)
     if 'metrics.lua' not in source.namelist():
         target.writestr('metrics.lua', (root / 'port/metrics.lua').read_bytes())
-    scenario_file = {'stress': 'azahar-benchmark.lua', 'integration': 'azahar-integration.lua', 'native': 'azahar-native.lua', 'render': 'azahar-render.lua','perf6':'azahar-perf6.lua','perf6-mass':'azahar-perf6-mass.lua'}[args.scenario]
+    scenario_file = {'stress': 'azahar-benchmark.lua', 'integration': 'azahar-integration.lua', 'native': 'azahar-native.lua', 'render': 'azahar-render.lua','perf6':'azahar-perf6.lua','perf6-mass':'azahar-perf6-mass.lua','audio':'azahar-audio.lua'}[args.scenario]
     if args.scenario=='integration' and b"ui = 'Legacy'" in source.read('port_config.lua'):
         scenario_file='azahar-integration-legacy.lua'
     benchmark = (root / 'tests' / scenario_file).read_bytes()

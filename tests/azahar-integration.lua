@@ -8,12 +8,27 @@ local function click(id)
   for _, b in ipairs(ui.buttons) do
     if b.id == id then
       ui.press('test', b.x+8, b.y+8); ui.release('test', b.x+8, b.y+8)
+      T.clickedDraw = T.draws
       return b
     end
   end
   error('Missing UI button: ' .. id)
 end
 local function passed(message) T.checks[#T.checks+1] = 'PASS: ' .. message; report('running') end
+local function hold(id)
+  local ui = require('ui'); ui.tick(1)
+  for _, b in ipairs(ui.buttons) do
+    if b.id == id then
+      ui.press('hold-test', b.x+8, b.y+8)
+      T.held, T.holdTime = b, love.timer.getTime()
+      return
+    end
+  end
+  error('Missing hold target: ' .. id)
+end
+local function releaseHold()
+  require('ui').release('hold-test', T.held.x+8, T.held.y+8)
+end
 local function capture(name)
   local native = require('snkrx_native')
   for _, screen in ipairs({'top','bottom'}) do
@@ -90,20 +105,31 @@ function T.install()
         T.unit, T.price, T.gold = b.target.unit, character_tiers[b.target.unit], gold
         ui.press('cancel', b.x+8, b.y+8); ui.release('cancel', 319, 239)
         T.stage, T.at = 'cancel-check', frame
-      elseif T.stage == 'cancel-check' and frame > T.at+3 then
+      elseif T.stage == 'cancel-check' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(gold == T.gold and #c.units == 0, 'Dragged-off touch bought a hero')
         passed('Touch release outside a card cancels purchase')
+        hold('card1'); T.stage = 'hero-hold'
+      elseif T.stage == 'hero-hold' and love.timer.getTime() > T.holdTime+.65 then
+        local ui = require('ui')
+        assert(ui.preview and ui.preview.character == T.unit and ui.pressed.inspected, 'Hero hold did not inspect')
+        assert(gold == T.gold and #c.units == 0 and not T.held.target.dead, 'Hero hold bought the card')
+        releaseHold(); T.stage, T.at = 'hero-release', frame
+      elseif T.stage == 'hero-release' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
+        assert(gold == T.gold and #c.units == 0, 'Inspect release bought a hero')
+        capture('hero-info'); passed('Long hero touch shows top-screen details and release never buys')
+        click('info-close'); T.stage, T.at = 'hero-close', frame
+      elseif T.stage == 'hero-close' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         click('card1'); T.stage, T.at = 'purchase', frame
-      elseif T.stage == 'purchase' and frame > T.at+3 then
+      elseif T.stage == 'purchase' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(gold == T.gold-T.price and #c.units == 1 and c.units[1].character == T.unit, 'Touch purchase differs')
         assert(c.cards[1] == nil, 'Purchased card remained available')
         assert(love.filesystem.getInfo('run_v4.txt') or system.load_run().units, 'Purchase was not saved')
         passed('Quick touch buys exactly once, deducts original price, removes card and saves')
         T.locked = c.locked; click('lock'); T.stage, T.at = 'lock', frame
-      elseif T.stage == 'lock' and frame > T.at+3 then
+      elseif T.stage == 'lock' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(c.locked ~= T.locked); passed('Touch lock uses original handler')
         T.gold = gold; click('reroll'); T.stage, T.at = 'reroll', frame
-      elseif T.stage == 'reroll' and frame > T.at+3 then
+      elseif T.stage == 'reroll' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(gold == T.gold-2); passed('Touch reroll costs the original 2 gold')
         local ui = require('ui'); ui.tick(1)
         local b = ui.buttons[4]
@@ -113,16 +139,16 @@ function T.install()
         assert(c:buy(T.unit, 1))
         T.second = T.unit ~= 'swordsman' and 'swordsman' or 'archer'
         assert(c:buy(T.second, 2)); click('tab-team'); T.stage, T.at = 'team-select', frame
-      elseif T.stage == 'team-select' and frame > T.at+3 then
+      elseif T.stage == 'team-select' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         click('unit1'); T.stage, T.at = 'team-move', frame
-      elseif T.stage == 'team-move' and frame > T.at+3 then
+      elseif T.stage == 'team-move' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         capture('team'); click('down'); T.stage, T.at = 'team-moved', frame
-      elseif T.stage == 'team-moved' and frame > T.at+3 then
+      elseif T.stage == 'team-moved' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(c.units[1].character == T.second and c.units[2].character == T.unit, 'Party reorder differs')
         local saved = system.load_run(); assert(saved.units[1].character == T.second, 'Party order not saved')
         passed('Touch reorder changes and saves the original party order')
         click('sell-reserve'); T.stage, T.at = 'reserve-sold', frame
-      elseif T.stage == 'reserve-sold' and frame > T.at+3 then
+      elseif T.stage == 'reserve-sold' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(c.units[2].reserve[1] == 0 and c.units[2].level == 1, 'Reserve sale differs')
         passed('Touch reserve sale uses the original reserve and price handler')
         c.passives = {{passive = 'centipede', level = 1, xp = 0}}
@@ -130,39 +156,68 @@ function T.install()
           if name ~= 'centipede' then c.passives[#c.passives+1] = {passive = name, level = 1, xp = 0} end
           if #c.passives == 9 then break end
         end
-        c:set_items(); click('tab-items'); T.stage, T.at = 'items', frame
-      elseif T.stage == 'items' and frame > T.at+3 then
+        c:set_items(); click('tab-shop'); T.stage, T.at = 'shop-artifacts', frame
+      elseif T.stage == 'shop-artifacts' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
+        hold('shop-artifact1'); T.gold, T.itemXP = gold, c.passives[1].xp; T.stage = 'artifact-hold'
+      elseif T.stage == 'artifact-hold' and love.timer.getTime() > T.holdTime+.65 then
+        local ui = require('ui')
+        assert(ui.preview and ui.preview.passive == 'centipede' and ui.pressed.inspected)
+        releaseHold(); T.stage, T.at = 'artifact-release', frame
+      elseif T.stage == 'artifact-release' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
+        assert(gold == T.gold and c.passives[1].xp == T.itemXP, 'Artifact inspection spent gold or XP')
+        capture('artifact-info'); passed('Shop shows artifact icons; long touch inspects without buying XP')
+        click('tab-items'); T.stage, T.at = 'items', frame
+      elseif T.stage == 'items' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         capture('items'); click('items-next'); T.stage, T.at = 'items-page', frame
-      elseif T.stage == 'items-page' and frame > T.at+3 then
+      elseif T.stage == 'items-page' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(require('ui').itemPage == 1); click('items-prev'); T.stage, T.at = 'items-upgrade', frame
-      elseif T.stage == 'items-upgrade' and frame > T.at+3 then
+      elseif T.stage == 'items-upgrade' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         T.gold = gold; click('item1'); T.stage, T.at = 'items-xp', frame
-      elseif T.stage == 'items-xp' and frame > T.at+3 then
+      elseif T.stage == 'items-xp' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(gold == T.gold-5 and c.passives[1].xp == 1, 'Item XP price differs')
         click('item1'); T.stage, T.at = 'items-level', frame
-      elseif T.stage == 'items-level' and frame > T.at+3 then
+      elseif T.stage == 'items-level' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(c.passives[1].level == 2 and c.passives[1].xp == 0, 'Item level differs')
         T.gold = gold; click('sell-item'); T.stage, T.at = 'items-sold', frame
-      elseif T.stage == 'items-sold' and frame > T.at+3 then
+      elseif T.stage == 'items-sold' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(#c.passives == 8 and gold == T.gold+20, 'Item sale price differs')
         passed('Nine-item paging, 5-gold XP, item level-up and original 20-gold sale')
         c.passives = {}; c:set_items(); click('go'); T.stage = 'arena'
       elseif T.stage == 'arena' and c.name == 'arena' then
         passed('Touch GO enters original arena'); T.at = frame; T.stage = 'steer'
-        input.keyboard_state.left = true
+        local originalHP = CharacterHP.draw
+        function CharacterHP:draw()
+          error('Duplicate team HUD was drawn on the upper screen')
+        end
+        T.originalHP = originalHP
+        hold('turn-left')
       elseif T.stage == 'steer' and frame > T.at+120 then
-        capture('arena'); click('classes')
-        input.keyboard_state.left = false; input.keyboard_state.right = true
+        assert(input.move_left.down and not input.move_right.down, 'Stylus left did not reach upstream input')
+        capture('arena')
+        local ui = require('ui')
+        local right
+        for _, b in ipairs(ui.buttons) do if b.id == 'turn-right' then right = b end end
+        ui.move('hold-test', right.x+8, right.y+8); T.held = right
         T.at = frame; T.stage = 'die'
       elseif T.stage == 'die' and frame > T.at+120 then
-        input.keyboard_state.right = false
-        passed('Original left/right inputs ran in battle')
+        assert(input.move_right.down and not input.move_left.down, 'Stylus drag did not switch turn direction')
+        releaseHold(); T.stage, T.at = 'steer-release', frame
+      elseif T.stage == 'steer-release' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
+        assert(not input.move_left.down and not input.move_right.down, 'Stylus release left steering stuck')
+        CharacterHP.draw = T.originalHP
+        passed('Stylus holds turn left/right, drag switches sides, release stops; upper screen excludes team HUD')
+        click('classes'); T.stage, T.at = 'classes-draw', frame
+      elseif T.stage == 'classes-draw' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         capture('classes'); click('pause'); T.stage, T.at = 'pause', frame
       elseif T.stage == 'pause' and frame > T.at+40 then
         assert(c.paused); capture('options'); click('option1'); T.stage, T.at = 'resumed', frame
       elseif T.stage == 'resumed' and frame > T.at+40 then
         assert(not c.paused); passed('Larger touch options invoke original pause/resume')
-        c:quit(); T.stage = 'next-shop'
+        c:quit(); T.stage, T.at = 'clear-banner', frame
+      elseif T.stage == 'clear-banner' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
+        assert(c.arena_clear_text and not c.arena_clear_text.dead)
+        capture('arena-clear'); passed('Original level clear displays a large banner on the upper screen')
+        T.stage = 'next-shop'
       elseif T.stage == 'next-shop' and c.name == 'buy_screen' then
         assert(c.level == 2 and #c.units == 2); passed('Original level-completion handler returns to shop level 2')
         click('go'); T.stage = 'second-arena'
@@ -182,6 +237,12 @@ function T.install()
         if T.draws < T.atShop4+15 then return end
         click('go'); T.stage = 'fourth-arena'
       elseif T.stage == 'fourth-arena' and c.name == 'arena' then
+        hold('battle-item1'); T.stage = 'battle-artifact-hold'
+      elseif T.stage == 'battle-artifact-hold' and love.timer.getTime() > T.holdTime+.65 then
+        assert(require('ui').preview.passive == T.passive, 'Battle artifact did not inspect')
+        releaseHold(); T.stage, T.at = 'battle-artifact-release', frame
+      elseif T.stage == 'battle-artifact-release' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
+        capture('battle-artifact'); passed('Battle artifact icons support long-touch details on the upper screen')
         love.gamepadpressed(nil, 'b'); love.gamepadreleased(nil, 'b'); T.at = frame; T.stage = 'quick-back'
       elseif T.stage == 'quick-back' and frame > T.at+40 then
         assert(c.paused, 'Quick B press/release was lost'); passed('B tap between fixed steps still pauses')

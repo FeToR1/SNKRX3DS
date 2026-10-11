@@ -45,6 +45,8 @@ for file,var in files.items():
         data=data.replace(old,new)
         path.write_text(data)
 path=runtime/'platform/ctr/source/objects/texture_ext.cpp'
-data=path.read_text().replace('Instance().Render(command);','Instance().Render(std::move(command));')
-path.write_text(data)
+data=path.read_text()
+if '#if SNKRX_OPTIMIZATIONS' not in data:
+    changed=data.replace('Instance().Render(command);','Instance().Render(std::move(command));')
+    if changed != data: path.write_text(changed)
 print('Applied ownership transfer at audited CTR command call sites.')

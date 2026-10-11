@@ -21,7 +21,8 @@ local function report(stage)
     'frames=' .. frames, 'top=' .. tostring(topDrawn), 'bottom=' .. tostring(bottomDrawn),
     'fps=' .. tostring(love.timer.getFPS()),
     'state=' .. tostring(main and main.current and main.current.name),
-    'audio=disabled', 'postprocessing=disabled',
+    'audio=' .. (require('audio').available and 'enabled' or 'unavailable'),
+    'audio-error=' .. tostring(require('audio').failure or ''), 'postprocessing=disabled',
     'vm=' .. tostring(jit and jit.version or _VERSION),
     'initial-player=' .. tostring(initialPlayerX) .. ',' .. tostring(initialPlayerY),
     'player=' .. tostring(main and main.current and main.current.player and main.current.player.x) .. ',' ..
@@ -35,10 +36,13 @@ local function guarded(action)
 end
 
 function love.load()
+  local audio = require('audio')
+  local ok, result = pcall(require, 'love.audio')
+  audio.available, audio.failure = ok, not ok and tostring(result) or nil
   if love.graphics.set3D then love.graphics.set3D(false) end
   statusFont = love.graphics.newFont(12)
   statusTitle = retainedStatus('SNKRX: ORIGINAL / PERF 6')
-  statusControls = retainedStatus('Audio / effects disabled\nD-pad: turn; SELECT: exit\nTouch: pointer; A: click\nSTART: new run')
+  statusControls = retainedStatus((audio.available and 'Audio enabled' or 'Audio needs /3ds/dspfirm.cdc') .. '\nD-pad: turn; SELECT: exit\nTouch: pointer; A: click\nSTART: new run')
   report('loading')
   guarded(function()
     compat.install()
@@ -50,9 +54,10 @@ function love.load()
     if require('port_config').native then
       -- The patched stock runtime waits before timer.step. All elapsed time
       -- still reaches the fixed-step accumulator, including graphics waits.
-      love._snkrxEarlyFrame = require('snkrx_native').begin_frame
+      love._snkrxEarlyFrame = require('native_bridge').beginFrame()
     end
     system.load_state()
+    if ui then state.mouse_control = false end -- Stylus controls use the original turn actions.
     gw, gh, sx, sy, ww, wh = 480, 270, 5/6, 5/6, 400, 225
     fixed_dt, refresh_rate, frame, time, msaa = 1/60, 60, 0, 0, 0
     graphics.set_default_filter('nearest', 'nearest', 0)
@@ -70,7 +75,7 @@ function love.load()
     if ui then ui.load() end
     initialPlayerX, initialPlayerY = main.current.player.x, main.current.player.y
     profile.install()
-    require('perf6').install(require('perf6_config'))
+    if require('native_bridge').optimizations() then require('perf6').install(require('perf6_config')) end
     ready = true
   end)
   report(ready and 'loaded' or 'failed')
@@ -110,6 +115,7 @@ function love.update(dt)
       accumulator = accumulator - fixed_dt
     end
     SNKRX_SIMULATION_DEBT = accumulator
+    require('audio').update()
   end)
   frames = frames + 1
   if metrics.enabled and not SNKRX_BENCHMARK and ready then
@@ -172,7 +178,7 @@ function love.draw(screen)
       if statusDetails then love.graphics.draw(statusDetails, 8, 46)
       else love.graphics.print(statusDetailsText, 8, 46) end
       if statusControls then love.graphics.draw(statusControls, 8, 108)
-      else love.graphics.print('Audio / effects disabled\nD-pad: turn; SELECT: exit\nTouch: pointer; A: click\nSTART: new run', 8, 108) end
+      else love.graphics.print('Audio enabled\nD-pad: turn; SELECT: exit\nTouch: pointer; A: click\nSTART: new run', 8, 108) end
     end
     if not bottomDrawn then bottomDrawn = true; report(ready and 'drawing' or 'failed') end
     if started then profile.add('loop.draw.bottom', love.timer.getTime() - started) end
@@ -244,6 +250,7 @@ function love.touchreleased(id, x, y)
   end
 end
 function love.quit()
+  pcall(require('audio').stop)
   if ready then pcall(system.save_state) end
   pcall(require('metrics').report)
   report('quit')

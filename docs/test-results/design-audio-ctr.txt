@@ -1,0 +1,2 @@
+complete
+PASS: NDSP music stream and static OGG playback, pitch/clone, pause/resume, active-voice mute/volume, bounded voices and shutdown

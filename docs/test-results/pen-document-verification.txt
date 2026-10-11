@@ -1,0 +1,1 @@
+PASS: 4 original references, 6 two-screen states, all local assets present and no unfinished frames

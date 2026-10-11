@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parent.parent
 source = Path(os.environ['APPDATA']) / 'Azahar/sdmc/save/snkrx3ds-benchmark'
 target = root / 'docs/screenshots'
 target.mkdir(parents=True, exist_ok=True)
-for name in ('shop', 'team', 'arena', 'classes', 'items', 'options', 'passives', 'full-team'):
+for name in ('shop', 'team', 'arena', 'classes', 'items', 'options', 'passives', 'full-team', 'hero-info', 'artifact-info', 'battle-artifact', 'arena-clear'):
     for screen in ('top', 'bottom'):
         stem = 'ui-' + name + '-' + screen
         width, height = map(int, (source / (stem + '.size')).read_text().split(','))

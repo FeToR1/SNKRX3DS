@@ -2,7 +2,7 @@
 #include <modules/graphics_ext.hpp>
 #include <objects/textbatch/textbatch.hpp>
 #include <vector>
-// PERF6 prototypes. Owned state is retained across ticks; no registry roots.
+// Validated particle state and drawing preparation; no registry roots.
 namespace perf6 {
 inline bool batchFans=false;
 struct FanScope {

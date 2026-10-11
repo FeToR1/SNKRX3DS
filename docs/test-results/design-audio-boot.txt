@@ -1,0 +1,14 @@
+quit
+source=upstream/SNKRX
+ready=true
+frames=0
+top=false
+bottom=false
+fps=0
+state=mainmenu
+audio=enabled
+audio-error=
+postprocessing=disabled
+vm=LuaJIT 2.1.1788856981
+initial-player=273.62513794403,173.80572126109
+player=273.62513794403,173.80572126109

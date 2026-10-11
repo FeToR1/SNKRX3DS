@@ -10,21 +10,9 @@ function M.install()
       friends = {setRichPresence = noop}, userStats = {requestCurrentStats = noop,
       setAchievement = noop, storeStats = noop, resetAllStats = noop}}
   end
-  -- Do not allocate/decode the desktop game's complete music/SFX library at boot.
+  -- Retain lazy sound definitions instead of decoding the whole library at boot.
   package.preload['engine.sound'] = function()
-    SoundTag = function() return {volume = 0.5} end
-    Sound = function()
-      return {play = function(_, options)
-        local instance = options or {}
-        instance.volume, instance.pitch = instance.volume or 1, instance.pitch or 1
-        instance.stop = function(self) self.stopped = true end
-        instance.pause = noop
-        instance.isStopped = function(self) return self.stopped or false end
-        instance.isPlaying = function(self) return not self.stopped end
-        return instance
-      end, stop = noop}
-    end
-    Effect = noop
+    require('audio').install()
   end
   -- The first boot deliberately renders directly, without desktop postprocessing.
   package.preload['engine.graphics.canvas'] = function()
@@ -42,7 +30,8 @@ function M.install()
     local traceAssets = love.filesystem.getInfo('profile.enabled') ~= nil
     local newFont, newImage = love.graphics.newFont, love.graphics.newImage
     love.graphics.newFont = function(path, size)
-      return newFont(type(path) == 'string' and (size or 8) or path)
+      if type(path) == 'string' then return newFont(path:gsub('%.ttf$', '.bcfnt'), size or 8) end
+      return newFont(path)
     end
     love.graphics.newImage = function(path, ...)
       if type(path) == 'string' then path = path:gsub('%.png$', '.t3x') end
@@ -95,7 +84,7 @@ function M.install()
 end
 
 function M.afterModules()
-  require('optimizations').install()
+  if require('port_config').optimizations ~= false then require('optimizations').install() end
   if love.graphics.set3D then
     -- Upstream eagerly loads every shop/passive icon. Read each texture on first
     -- use instead; PNG dimensions are recorded by the build before conversion.

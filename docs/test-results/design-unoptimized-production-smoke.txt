@@ -1,0 +1,17 @@
+PASS: ordinary unchanged production archive reached main menu and drew both screens; emulator stayed alive for 30 seconds. No benchmark, fixed seed, protected HP, or profiler.
+Scope: startup only; hidden-window keyboard/movie automation was unreliable. Interactive gameplay is tested separately through native integration handlers.
+Production emulator artifact SHA256: c906342c250a8af061918a109b50cf61d690cc50a5f48dea77587b0b2f539eb8
+drawing
+source=upstream/SNKRX
+ready=true
+frames=1
+top=true
+bottom=true
+fps=0
+state=mainmenu
+audio=enabled
+audio-error=
+postprocessing=disabled
+vm=LuaJIT 2.1.1788856981
+initial-player=275.74932910786,193.58760239623
+player=275.74932910786,193.58760239623

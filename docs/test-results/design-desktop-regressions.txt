@@ -1,0 +1,4 @@
+﻿PASS: upstream input, text, followers, steering, Box2D geometry, group queries, enemy grid, bars, animations and unit stats (20 sampled levels 1-5000, bosses, NG+, buffs and health reset) match
+PASS: Box2D walls, sensor callbacks, containment, steering and followers
+PASS: retained text/transforms match raster within 1/255 per channel and preserve draw color
+PASS: real OGG playback, lazy shared SFX, streaming music, mute/volume/pitch, pause/resume, voice budget, shutdown and missing-device fallback

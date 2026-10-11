@@ -1,4 +1,4 @@
--- Independent PERF6 experiments. Disabled unless explicitly installed.
+-- Validated particle and drawing adapters behind the native bridge.
 local P={objects=false,graphics=false,created=0,migrated=0}
 local native
 local allowed={group=true,x=true,y=true,r=true,w=true,h=true,v=true,duration=true,color=true,parent=true,id=true,hidden=true,force_update=true}
@@ -30,7 +30,7 @@ local function detach(self,components)
 end
 function P.installObjects()
   if P.objects then return end
-  P.objects=true;native=native or require('snkrx_native')
+  P.objects=true;native=native or assert(require('native_bridge').optimizations())
   assert(native.p6_pool,'PERF6 native runtime required')
   originalInit,originalUpdate,originalDraw=HitParticle.init,HitParticle.update,HitParticle.draw
   P.referenceInit=originalInit
@@ -121,7 +121,7 @@ function P.installObjects()
 end
 function P.installGraphics()
   if P.graphics then return end
-  P.graphics=true;native=native or require('snkrx_native')
+  P.graphics=true;native=native or assert(require('native_bridge').optimizations())
   local particleDraw=HitParticle.draw
   local groupDraw=Group.draw
   function Group:draw(sfx,sfy)
@@ -201,7 +201,7 @@ function P.installGraphics()
   end
 end
 function P.install(options)
-  if options.batch then require('snkrx_native').p6_batch(true) end
+  if options.batch then assert(require('native_bridge').optimizations()).p6_batch(true) end
   if options.objects then P.installObjects() end
   if options.graphics then P.installGraphics() end
   return P

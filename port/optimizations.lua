@@ -374,7 +374,8 @@ end
 function O.installNative()
   local configured, config = pcall(require, 'port_config')
   if not configured or not config.native then return end
-  local native = assert(require('snkrx_native'), 'Native configuration requires the custom runtime')
+  local native = require('native_bridge').optimizations()
+  if not native then return end
   O.native = config.native_math ~= false and native or nil
   local oldUid, oldInt, oldFloat = Random.uid, Random.int, Random.float
   function Random:uid()

@@ -1,7 +1,8 @@
 param([switch]$Azahar, [switch]$Original, [ValidateSet('Legacy', 'New')][string]$UI = 'New',
     [switch]$Native, [string]$CustomRuntime, [ValidatePattern('^[a-z0-9_-]+$')][string]$OutputName,
     [ValidateSet('Auto','Lua','Native')][string]$NativeMath = 'Auto',
-    [ValidateSet('Auto','Off','Objects','Graphics','Batch','Both','BothBatch')][string]$Perf6 = 'Auto')
+    [ValidateSet('Auto','Off','Objects','Graphics','Batch','Both','BothBatch')][string]$Perf6 = 'Auto',
+    [ValidateSet('On','Off')][string]$Optimizations = 'On')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -34,7 +35,10 @@ try {
     [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $runtimePath, $true)
 } finally { $archive.Dispose() }
 
-if ($Native -and -not $CustomRuntime) { $CustomRuntime = Join-Path $projectRoot '.tools\lovepotion-luajit-build\lovepotion.3dsx' }
+if ($Native -and -not $CustomRuntime) {
+    $runtimeBuild = if ($Optimizations -eq 'Off') { 'lovepotion-luajit-build-unoptimized' } else { 'lovepotion-luajit-build' }
+    $CustomRuntime = Join-Path $projectRoot ('.tools\' + $runtimeBuild + '\lovepotion.3dsx')
+}
 if ($CustomRuntime) {
     $runtimePath = (Resolve-Path -LiteralPath $CustomRuntime).Path
     if ($Native -and -not [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('snkrx_native')) {
@@ -45,10 +49,12 @@ $usesLuaJIT = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllB
 $useNativeMath = $NativeMath -eq 'Native' -or ($NativeMath -eq 'Auto' -and -not $usesLuaJIT)
 $hasPerf6 = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('p6_pool')
 if ($Perf6 -eq 'Auto') { $Perf6 = if ($Original -and $Native -and $hasPerf6) { 'BothBatch' } else { 'Off' } }
+if ($Optimizations -eq 'Off') { $Perf6 = 'Off'; $useNativeMath = $false }
 if ($Perf6 -ne 'Off' -and (-not $Native -or -not [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('p6_pool'))) {
     throw 'PERF6 requires -Native and a runtime built with the PERF6 module.'
 }
 
+$provenanceRuntime = $runtimePath
 if ($Azahar) {
     $patchedPath = Join-Path $runtimeDir ($targetName + '-runtime-azahar.3dsx')
     $sdPath = if ($Original) { 'sdmc:/snkrx3ds-game.3dsx' } else { 'sdmc:/lovepotion.3dsx' }
@@ -61,7 +67,7 @@ if (Test-Path -LiteralPath $gamePath) { Remove-Item -LiteralPath $gamePath }
 $game = [System.IO.Compression.ZipFile]::Open($gamePath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     $sourceFolder = if ($Original) { 'port' } else { 'prototype' }
-    $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'metrics.lua', 'ui.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua','perf6.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
+    $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'metrics.lua', 'ui.lua', 'design.lua', 'audio.lua', 'native_bridge.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua','perf6.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
     foreach ($fileName in $files) {
         $sourcePath = Join-Path $projectRoot ($sourceFolder + '\' + $fileName)
         [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
@@ -72,7 +78,8 @@ try {
         $configWriter = New-Object System.IO.StreamWriter($config.Open(), (New-Object System.Text.UTF8Encoding($false)))
         $nativeValue = if ($Native) { 'true' } else { 'false' }
         $mathValue = if ($useNativeMath) { 'true' } else { 'false' }
-        try { $configWriter.Write("return {ui = '$UI', native = $nativeValue, native_math = $mathValue}`n") } finally { $configWriter.Dispose() }
+        $optimizationValue = ($Optimizations -eq 'On').ToString().ToLowerInvariant()
+        try { $configWriter.Write("return {ui = '$UI', native = $nativeValue, native_math = $mathValue, optimizations = $optimizationValue}`n") } finally { $configWriter.Dispose() }
         $objectsValue = ($Perf6 -in @('Objects','Both','BothBatch')).ToString().ToLowerInvariant()
         $graphicsValue = ($Perf6 -in @('Graphics','Batch','Both','BothBatch')).ToString().ToLowerInvariant()
         $batchValue = ($Perf6 -in @('Batch','BothBatch')).ToString().ToLowerInvariant()
@@ -84,21 +91,21 @@ try {
             $relative = $source.FullName.Substring($upstreamPath.Length + 1).Replace('\', '/')
             if ($relative -eq 'conf.lua') { continue }
             if ($relative -eq 'main.lua') { $relative = 'snkrx.lua' }
-            if ($relative -eq 'engine/game/gameobject.lua') {
+            if ($Optimizations -eq 'On' -and $relative -eq 'engine/game/gameobject.lua') {
                 $sourceText = & (Join-Path $PSScriptRoot 'patch-game-physics.ps1') -SourceText ([System.IO.File]::ReadAllText($source.FullName))
                 $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
                 $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
                 try { $writer.Write($sourceText) } finally { $writer.Dispose() }
                 continue
             }
-            if ($relative -eq 'objects.lua') {
+            if ($Optimizations -eq 'On' -and $relative -eq 'objects.lua') {
                 $sourceText = & (Join-Path $PSScriptRoot 'patch-game-stats.ps1') -SourceText ([System.IO.File]::ReadAllText($source.FullName))
                 $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
                 $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
                 try { $writer.Write($sourceText) } finally { $writer.Dispose() }
                 continue
             }
-            if ($relative -eq 'player.lua') {
+            if ($Optimizations -eq 'On' -and $relative -eq 'player.lua') {
                 $sourceText = [System.IO.File]::ReadAllText($source.FullName)
                 $start = '    local target_distance = 10.4*(self.follower_index or 0)'
                 $finish = '    if p then'
@@ -119,8 +126,15 @@ try {
                 try { $writer.Write($sourceText) } finally { $writer.Dispose() }
                 continue
             }
-            if ($relative -eq 'engine/game/group.lua') {
+            if ($Optimizations -eq 'On' -and $relative -eq 'engine/game/group.lua') {
                 $sourceText = & (Join-Path $PSScriptRoot 'patch-game-group.ps1') -SourceText ([System.IO.File]::ReadAllText($source.FullName))
+                $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
+                $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+                try { $writer.Write($sourceText) } finally { $writer.Dispose() }
+                continue
+            }
+            if ($Optimizations -eq 'Off' -and $relative -eq 'engine/game/group.lua') {
+                $sourceText = & (Join-Path $PSScriptRoot 'patch-game-group-compat.ps1') -SourceText ([System.IO.File]::ReadAllText($source.FullName))
                 $entry = $game.CreateEntry($relative, [System.IO.Compression.CompressionLevel]::Optimal)
                 $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
                 try { $writer.Write($sourceText) } finally { $writer.Dispose() }
@@ -159,6 +173,22 @@ try {
         $sizeEntry = $game.CreateEntry('image_sizes.lua')
         $sizeWriter = New-Object System.IO.StreamWriter($sizeEntry.Open(), (New-Object System.Text.UTF8Encoding($false)))
         try { $sizeWriter.Write($imageSizes.ToString()) } finally { $sizeWriter.Dispose() }
+        # Keep the original pixel faces; CTR expects BCFNT instead of desktop TTF.
+        $fontTool = 'C:\devkitPro\tools\bin\mkbcfnt.exe'
+        if (-not (Test-Path -LiteralPath $fontTool)) { throw 'mkbcfnt is required for original fonts.' }
+        foreach ($font in (Get-ChildItem -LiteralPath (Join-Path $upstreamPath 'assets\fonts') -File -Filter '*.ttf')) {
+            $converted = Join-Path $textureDir ($font.BaseName + '.bcfnt')
+            & $fontTool -s 8 -o $converted $font.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Font conversion failed: $($font.Name)" }
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $game, $converted, ('assets/fonts/' + $font.BaseName + '.bcfnt'),
+                [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+        foreach ($sound in (Get-ChildItem -LiteralPath (Join-Path $upstreamPath 'assets\sounds') -File -Filter '*.ogg')) {
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $game, $sound.FullName, ('assets/sounds/' + $sound.Name),
+                [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
     }
     [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
         $game, (Join-Path $projectRoot 'docs\lovepotion-license.md'), 'lovepotion-license.md',
@@ -169,6 +199,11 @@ try {
             [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $game.Dispose() }
+
+if ($Original) {
+    & python (Join-Path $PSScriptRoot 'normalize-game-archive.py') $gamePath --runtime $provenanceRuntime --ui $UI --optimizations $Optimizations
+    if ($LASTEXITCODE -ne 0) { throw 'Reproducible payload packaging failed.' }
+}
 
 # Official manual-fusing format: runtime binary followed by a .love ZIP.
 $temporaryPath = $outputPath + '.tmp'

@@ -23,5 +23,12 @@ set_property(SOURCE "../../native/snkrx_native.cpp" APPEND PROPERTY COMPILE_DEFI
     SNKRX_PERF5_PROTOTYPES=$<BOOL:${SNKRX_PERF5_PROTOTYPES}>)
 '''
 if prototype_option not in text: text += prototype_option
+optimization_option='''
+# SNKRX3DS: one switch for validated native helpers and renderer acceleration.
+option(SNKRX_OPTIMIZATIONS "Build SNKRX native optimizations" ON)
+target_compile_definitions(lovepotion PRIVATE
+    SNKRX_OPTIMIZATIONS=$<BOOL:${SNKRX_OPTIMIZATIONS}>)
+'''
+if optimization_option not in text: text += optimization_option
 if cmake.read_text(encoding='utf8') != text: cmake.write_text(text, encoding='utf8')
 print('Prepared optional native helpers; original runtime source otherwise retained.')

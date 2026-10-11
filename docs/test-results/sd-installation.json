@@ -5,8 +5,8 @@
                                "boot.firm":  "FA6D49F216BDA6274A68D55108DCABC4A1B0CCDCDD157030B7C06BF2455A183D",
                                "boot.3dsx":  "9C95EF995E34F7FCE2DAB7BF3D6FF19D952837D032586A11256F5AE0B2A3FEE6"
                            },
-    "sha256":  "8FA3238244D284DE47B6AEBFD9A2E09D94EF06ACF4342769ED78A420A244981E",
+    "sha256":  "036D74115199C275AFA9033644E9C9210D5CE48AD0BD68AE6B82EE74E45467F1",
     "label":  "3DS",
-    "bytes":  3763755,
-    "backup":  "D:\\Coding\\SNKRX3DS\\.tools\\sd-backups\\20261011-121612"
+    "bytes":  57377682,
+    "backup":  "D:\\Coding\\SNKRX3DS\\.tools\\sd-backups\\20261011-203145"
 }
