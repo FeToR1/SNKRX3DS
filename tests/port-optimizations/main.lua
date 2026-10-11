@@ -214,6 +214,17 @@ local function checkSteering()
     assert(old.separation_f.x == fast.separation_f.x and old.separation_f.y == fast.separation_f.y,
       'Separation order/force differs at ' .. tick)
   end
+  -- Exactly coincident neighbors have no direction. Zero divided by zero
+  -- previously poisoned Box2D; resolving this case must not consume RNG.
+  local coincidentClass = {}
+  objects[coincidentClass] = {{id = 2, x = 7, y = -4}, {id = 3, x = 7, y = -4}}
+  fast.x, fast.y = 7, -4
+  local rngBefore = sequence
+  Physics.steering_separate(fast, 16, {coincidentClass}, 1.2)
+  assert(fast.separation_f.x == 0 and fast.separation_f.y == 0 and sequence == rngBefore,
+    'Coincident separation must stay finite without consuming RNG')
+  local zero = Vector():truncate(0)
+  assert(zero.x == 0 and zero.y == 0, 'Zero vector with zero limit must stay finite')
   local function steerable(reference)
     local actor = setmetatable({steerable = true, vx = 0, vy = 0}, {__index = Physics})
     random = {float = function() return 0.7 end}
@@ -244,6 +255,11 @@ local function checkSteering()
     for _, name in ipairs({'vx', 'vy', 'fx', 'fy'}) do assert(old[name] == fast[name], 'Steering output differs: ' .. name) end
     for _, name in ipairs(flags) do assert(old[name] == fast[name], 'Steering flag differs: ' .. name) end
   end
+  fast = steerable(false)
+  fast.mass, fast.max_f, fast.max_v = 1, 0, 0
+  Physics.steering_update(fast, 1/60)
+  assert(fast.vx == 0 and fast.vy == 0 and fast.fx == 0 and fast.fy == 0,
+    'Stationary steering with zero limits must remain finite')
 end
 local function checkEnemyGrid()
   Seeker, EnemyCritter = Object:extend(), Object:extend()

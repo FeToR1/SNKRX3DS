@@ -1,0 +1,5 @@
+hook_ms=7085.450071
+allocations=28393
+frees=2442
+reallocations=2827
+allocated_bytes=2312680

@@ -54,12 +54,12 @@ if ($Wait) {
         do {
             Start-Sleep -Seconds 2
             [string]$report = Get-Content -Raw -LiteralPath $reportPath
-            if ($report.StartsWith('failed')) { throw $report }
+            if ($report -and $report.StartsWith('failed')) { throw $report }
             [string]$boot = Get-Content -Raw -LiteralPath (Join-Path $saveDir 'boot-status.txt')
-            if ($boot.StartsWith('failed')) { throw $boot }
+            if ($boot -and $boot.StartsWith('failed')) { throw $boot }
             # Completion is announced before love.quit exports metrics again.
             # Wait for its final marker so we cannot kill the writer midway.
-            if ($report.StartsWith('complete') -and $boot.StartsWith('quit')) {
+            if ($report -and $boot -and $report.StartsWith('complete') -and $boot.StartsWith('quit')) {
                 if ($Metrics -and (Get-Item -LiteralPath (Join-Path $saveDir 'frame-metrics.csv')).Length -le 198) { throw 'Completed test has no metric samples.' }
                 Write-Output $report; return
             }

@@ -31,6 +31,8 @@ p.add_argument('--early-frame',action='store_true')
 p.add_argument('--particles',action='store_true')
 p.add_argument('--grid-threshold',type=int,default=40)
 p.add_argument('--reuse-grid',action='store_true')
+p.add_argument('--finite-steering',action='store_true')
+p.add_argument('--lua-math',action='store_true',help='Keep native UID, use Lua table math')
 p.add_argument('--runtime-path',type=Path)
 a=p.parse_args()
 root=Path(__file__).resolve().parent.parent
@@ -50,10 +52,15 @@ if pid_file.exists():
     kernel.OpenProcess.restype=wintypes.HANDLE
     kernel.GetExitCodeProcess.argtypes=[wintypes.HANDLE,ctypes.POINTER(wintypes.DWORD)]
     kernel.CloseHandle.argtypes=[wintypes.HANDLE]
+    kernel.QueryFullProcessImageNameW.argtypes=[wintypes.HANDLE,wintypes.DWORD,wintypes.LPWSTR,ctypes.POINTER(wintypes.DWORD)]
     handle=kernel.OpenProcess(0x1000,False,int(pid_file.read_text()))
     if handle:
-        code=wintypes.DWORD(); kernel.GetExitCodeProcess(handle,ctypes.byref(code)); kernel.CloseHandle(handle)
-        if code.value==259: raise RuntimeError('An earlier benchmark is still running')
+        code=wintypes.DWORD(); kernel.GetExitCodeProcess(handle,ctypes.byref(code))
+        path=ctypes.create_unicode_buffer(32768); size=wintypes.DWORD(len(path))
+        known=kernel.QueryFullProcessImageNameW(handle,0,path,ctypes.byref(size))
+        kernel.CloseHandle(handle)
+        if code.value==259 and known and Path(path.value).name.lower()=='azahar.exe':
+            raise RuntimeError('An earlier benchmark is still running')
 patched=root/'.tools/perf5-runtime.3dsx'
 subprocess.run(['powershell','-NoProfile','-File',str(root/'scripts/patch-lovepotion-azahar.ps1'),
                '-InputPath',str(runtime),'-OutputPath',str(patched),'-ApplicationPath','sdmc:/snkrx3ds-perf5.3dsx'],check=True,capture_output=True)
@@ -74,10 +81,13 @@ with ZipFile(payload,'w',ZIP_DEFLATED) as z:
                 if name=='conf.lua': data=data.replace(b'snkrx3ds-original',b'snkrx3ds-perf5')
                 if name=='main.lua': data=b'SNKRX_BENCHMARK=true\n'+data.replace(b'Random()',b'Random(327)')+b"\nrequire('diagnostic')\n"
                 if name=='port_config.lua': data=data.replace(b'native = true',b'native = '+str(a.native).lower().encode())
+                if name=='port_config.lua' and a.lua_math:
+                    data=data.replace(b'native = true',b'native = true, native_math = false')
                 if name=='enemy_grid.lua':
                     if a.reuse_grid: data=(root/'diagnostics/enemy_grid_reuse.lua').read_bytes()
                     assert data.count(b'count < 40')==1
                     data=data.replace(b'count < 40',f'count < {a.grid_threshold}'.encode())
+                if name=='optimizations.lua' and (a.finite_steering or a.lua_math): data=(root/'port/optimizations.lua').read_bytes()
                 write(name,data)
     else:
         write('conf.lua',"function love.conf(t) t.identity='snkrx3ds-perf5'; t.modules.audio=false; t.modules.sound=false end\n")

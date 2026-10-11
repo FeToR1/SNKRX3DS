@@ -145,6 +145,9 @@ void accumulate(lua_State* L, int object, int id, double x, double y, double rad
         double length = std::sqrt(dx*dx + dy*dy); nx /= length; ny /= length;
     }
     double length = std::sqrt(nx*nx + ny*ny);
+    // Coincident enemies have no separation direction. Feeding 0/0 into
+    // Box2D corrupts their bodies and makes continuous collision pathological.
+    if (length == 0) return;
     fx += radius*(nx/length); fy += radius*(ny/length);
 }
 int separate(lua_State* L) {
@@ -192,7 +195,7 @@ int steeringForce(lua_State* L) {
         }
         lua_pushboolean(L, 0); lua_setfield(L, 1, flags[i]);
     }
-    double max = number(L, 1, "max_f"), scale = max*max/(x*x + y*y);
+    double max = number(L, 1, "max_f"), scale = x == 0 && y == 0 ? 1 : max*max/(x*x + y*y);
     scale = scale > 1 ? 1 : std::sqrt(scale);
     lua_getfield(L, 1, "steering_force"); int force = lua_gettop(L);
     setNumber(L, force, "x", x*scale); setNumber(L, force, "y", y*scale);
@@ -224,7 +227,7 @@ int steeringUpdate(lua_State* L) {
                      static_cast<float>(number(L, 1, "x")), static_cast<float>(number(L, 1, "y")), true);
     float rawX, rawY; body->GetLinearVelocity(rawX, rawY);
     double vx = rawX, vy = rawY, max = number(L, 1, "max_v");
-    double scale = max*max/(vx*vx+vy*vy); scale = scale > 1 ? 1 : std::sqrt(scale);
+    double scale = vx == 0 && vy == 0 ? 1 : max*max/(vx*vx+vy*vy); scale = scale > 1 ? 1 : std::sqrt(scale);
     vx *= scale; vy *= scale;
     body->SetLinearVelocity(static_cast<float>(vx+ax[1]), static_cast<float>(vy+ay[1]));
     if (vx*vx+vy*vy > .00001) {

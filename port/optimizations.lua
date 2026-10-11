@@ -227,6 +227,12 @@ function O.installGroups()
 end
 
 function O.installSteering()
+  local truncate = Vector.truncate
+  function Vector:truncate(max)
+    -- A zero vector stays zero, including a zero speed/force limit.
+    if self.x == 0 and self.y == 0 then return self end
+    return truncate(self, max)
+  end
   local oldWander = Physics.wander
   local oldSeparate = Physics.steering_separate
   local oldSteering = Physics.steering_update
@@ -244,7 +250,9 @@ function O.installSteering()
           if dy > -range and dy < range and math.distance(ox, oy, x, y) < range then
             local nx, ny = math.normalize(dx, dy)
             local length = math.length(nx, ny)
-            fx, fy = fx + rs*(nx/length), fy + rs*(ny/length)
+            if length ~= 0 then
+              fx, fy = fx + rs*(nx/length), fy + rs*(ny/length)
+            end
           end
         end
       end
@@ -284,7 +292,7 @@ function O.installSteering()
     if self.cohesing then x, y = x + self.cohesion_f.x, y + self.cohesion_f.y end
     self.seeking, self.fleeing, self.pursuing, self.evading, self.wandering = false, false, false, false, false
     self.path_following, self.separating, self.aligning, self.cohesing = false, false, false, false
-    local scale = self.max_f*self.max_f/(x*x + y*y)
+    local scale = (x == 0 and y == 0) and 1 or self.max_f*self.max_f/(x*x + y*y)
     scale = scale > 1 and 1 or math.sqrt(scale)
     self.steering_force.x, self.steering_force.y = x*scale, y*scale
     return self.steering_force
@@ -302,7 +310,7 @@ function O.installSteering()
     local appliedImpulse = self:calculate_applied_impulse(dt):div(self.mass)
     self:apply_force(steeringForce.x + appliedForce.x, steeringForce.y + appliedForce.y)
     local vx, vy = self:get_velocity()
-    local scale = self.max_v*self.max_v/(vx*vx + vy*vy)
+    local scale = (vx == 0 and vy == 0) and 1 or self.max_v*self.max_v/(vx*vx + vy*vy)
     scale = scale > 1 and 1 or math.sqrt(scale)
     vx, vy = vx*scale, vy*scale
     self:set_velocity(vx + appliedImpulse.x, vy + appliedImpulse.y)
@@ -366,12 +374,14 @@ end
 function O.installNative()
   local configured, config = pcall(require, 'port_config')
   if not configured or not config.native then return end
-  O.native = assert(require('snkrx_native'), 'Native configuration requires the custom runtime')
+  local native = assert(require('snkrx_native'), 'Native configuration requires the custom runtime')
+  O.native = config.native_math ~= false and native or nil
   local oldUid, oldInt, oldFloat = Random.uid, Random.int, Random.float
   function Random:uid()
-    if self.int == oldInt and type(self.generator) == 'userdata' then return O.native.uid(self.generator) end
+    if self.int == oldInt and type(self.generator) == 'userdata' then return native.uid(self.generator) end
     return oldUid(self)
   end
+  if not O.native then return end
   local oldWander = Physics.wander
   local function wander(self, rs, distance, jitter, weight)
     if random.float == oldFloat and type(random.generator) == 'userdata' then

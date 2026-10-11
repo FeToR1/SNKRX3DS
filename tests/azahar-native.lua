@@ -117,6 +117,18 @@ function T.install()
         assert(equal(old.separation_f.x, fast.separation_f.x) and equal(old.separation_f.y, fast.separation_f.y), 'Native flat separation differs')
       end
       local flags = {'seeking', 'fleeing', 'pursuing', 'evading', 'wandering', 'path_following', 'separating', 'aligning', 'cohesing'}
+      -- Intentional finite-state repair: an exactly coincident neighbor has no
+      -- direction. The original 0/0 is not a meaningful collision behavior.
+      local overlapping = {id='other', x=12, y=23}
+      local finite = {id='self', x=12, y=23, separation_f=Vector()}
+      local rng=random.generator:getState()
+      native.separate(finite,16,{overlapping},1,true)
+      assert(finite.separation_f.x==0 and finite.separation_f.y==0, 'Coincident separation must be finite zero')
+      assert(random.generator:getState()==rng, 'Coincident separation consumed RNG')
+      finite.max_f=0; finite.steering_force=Vector()
+      for _, name in ipairs({'seek_f','flee_f','pursuit_f','evade_f','wander_f','path_follow_f','separation_f','alignment_f','cohesion_f'}) do finite[name]=Vector() end
+      native.steering_force(finite)
+      assert(finite.steering_force.x==0 and finite.steering_force.y==0, 'Zero force limit corrupted a stationary actor')
       local vectors = {'seek_f', 'flee_f', 'pursuit_f', 'evade_f', 'wander_f', 'path_follow_f', 'separation_f', 'alignment_f', 'cohesion_f'}
       old, fast = {steering_force = Vector()}, {steering_force = Vector()}
       for i = 1, 400 do

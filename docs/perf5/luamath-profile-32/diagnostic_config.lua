@@ -1,0 +1,1 @@
+return {particles=false,earlyFrame=true,virtualClock=true,probe=true,game=true, mode='empty',policy='one',isolate='none',sleep=true,enemies=32,steps=120,frames=120,primitives=0,profile='calls',interval=5000}
