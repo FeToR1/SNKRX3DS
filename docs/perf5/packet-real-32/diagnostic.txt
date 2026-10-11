@@ -1,0 +1,10 @@
+complete
+mode=empty
+policy=real
+isolate=none
+steps=600
+lua=Lua 5.1
+vm=LuaJIT 2.1.1788856981
+jit=false
+particles_accepted=29180
+particles_rejected=0

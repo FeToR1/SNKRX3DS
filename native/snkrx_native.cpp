@@ -11,6 +11,21 @@ extern "C" void snkrx_begin_frame();
 
 namespace {
 int beginFrame(lua_State*) { snkrx_begin_frame(); return 0; }
+// One scalar packet for a complete standard HitParticle tween/movement step.
+// Guards and observable timer/callback state stay in the faster Lua interpreter.
+#if SNKRX_PERF5_PROTOTYPES
+int particleValues(lua_State* L) {
+    const double dt=luaL_checknumber(L,1),x=luaL_checknumber(L,2),y=luaL_checknumber(L,3),r=luaL_checknumber(L,4);
+    double value=luaL_checknumber(L,5)*2;
+    if(value<1) value=.5*value*value*value;
+    else { value-=2; value=.5*(value*value*value+2); }
+    double values[3];
+    for(int i=0;i<3;++i) values[i]=luaL_checknumber(L,6+i)*(1-value)+luaL_checknumber(L,9+i)*value;
+    lua_pushnumber(L,x+values[2]*std::cos(r)*dt); lua_pushnumber(L,y+values[2]*std::sin(r)*dt);
+    for(double v:values) lua_pushnumber(L,v);
+    return 5;
+}
+#endif
 // Emulator wall clock for diagnostics; normal gameplay never calls it.
 int hostTime(lua_State* L) {
     s64 ns = 0;
@@ -243,7 +258,10 @@ int steeringUpdate(lua_State* L) {
 }
 
 }
+#if SNKRX_PERF5_PROTOTYPES
 #include "perf5_particles.hpp"
+#include "perf5_separation.hpp"
+#endif
 extern "C" int luaopen_snkrx_native(lua_State* L) {
     const luaL_Reg methods[] = {{"host_time", hostTime}, {"uid", uid}, {"wander", wander}, {"rectangle", rectangle}, {"separate", separate}, {"steering_force", steeringForce}, {"steering_update", steeringUpdate}, {"framebuffer", framebuffer}, {nullptr, nullptr}};
     lua_newtable(L); luaL_register(L, nullptr, methods);
@@ -251,7 +269,14 @@ extern "C" int luaopen_snkrx_native(lua_State* L) {
     lua_pushcfunction(L, perf5::finish); lua_setfield(L, -2, "profile_finish");
     lua_pushcfunction(L, probe); lua_setfield(L, -2, "probe");
     lua_pushcfunction(L, beginFrame); lua_setfield(L, -2, "begin_frame");
+#if SNKRX_PERF5_PROTOTYPES
     lua_pushcfunction(L, particleStep); lua_setfield(L, -2, "particle_step");
+    lua_pushcfunction(L, particleValues); lua_setfield(L,-2,"particle_values");
+    lua_pushcfunction(L, dense_separation::create); lua_setfield(L,-2,"cloud_create");
+    lua_pushcfunction(L, dense_separation::reset); lua_setfield(L,-2,"cloud_reset");
+    lua_pushcfunction(L, dense_separation::move); lua_setfield(L,-2,"cloud_move");
+    lua_pushcfunction(L, dense_separation::separate); lua_setfield(L,-2,"cloud_separate");
+#endif
     lua_pushliteral(L, "1"); lua_setfield(L, -2, "version");
     return 1;
 }

@@ -33,7 +33,8 @@ local function setup()
   if D.game then
     if D.virtualClock then love.timer.getTime=function() return simulationClock end end
     love.load()
-    if D.particles then require('particle_prototype').install() end
+    if D.particles then require('particle_prototype').install(D.particleValues) end
+    if D.denseSeparation then require('separation_prototype').install(D.verifyDense) end
     assert(main and main.current,'Game initialization failed')
     system.load_run=function() return {} end
     main.current.arena_run_button:action()
@@ -47,6 +48,7 @@ local function setup()
     assert(main.current.name=='arena','Arena transition failed')
     maintain()
     for i=1,30 do maintain(); simulate() end
+    if D.scopes then require('scope_prototype').install(guest) end
     if D.isolate=='physics' then
       local methods=debug.getmetatable(main.current.main.world).__index
       methods.update=function() end
@@ -109,6 +111,7 @@ local function graphicsFrame()
   return before-begun,guest()-before
 end
 local function export()
+  if D.scopes then require('scope_prototype').export() end
   if D.profile~='none' then
     local profile=native.profile_finish()
     local nodes={'id,source,line,name,kind,calls,samples,inclusive_ms,exclusive_ms'}
@@ -132,6 +135,8 @@ local function export()
   local vm=hasJit and jitModule.version or _VERSION
   local jitStatus=hasJit and jitModule.status() or false
   local particles=D.particles and require('particle_prototype')
+  local cloud=D.denseSeparation and require('separation_prototype')
+  if cloud then love.filesystem.write('dense-correctness.txt','accepted='..cloud.accepted..'\nrejected='..cloud.rejected..'\nverified='..cloud.verified..'\n') end
   love.filesystem.write('diagnostic.txt','complete\nmode='..D.mode..'\npolicy='..D.policy..'\nisolate='..D.isolate..'\nsteps='..totalSteps..'\nlua='.._VERSION..'\nvm='..vm..'\njit='..tostring(jitStatus)..'\n'..(particles and ('particles_accepted='..particles.accepted..'\nparticles_rejected='..particles.rejected..'\n') or ''))
 end
 function love.run()

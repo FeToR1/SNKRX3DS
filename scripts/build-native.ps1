@@ -1,4 +1,4 @@
-param([switch]$SkipConfigure, [ValidateSet('Lua51','LuaJIT')][string]$Lua = 'Lua51')
+param([switch]$SkipConfigure, [ValidateSet('Lua51','LuaJIT')][string]$Lua = 'Lua51', [switch]$Prototypes)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourceDir = Join-Path $projectRoot '.tools\lovepotion-src'
@@ -33,9 +33,13 @@ if ($Lua -eq 'LuaJIT') {
     }
     $luaOptions = "-DSNKRX_LUAJIT_LIBRARY='$unixRoot/.tools/luajit-src/src/libluajit.a' -DSNKRX_LUAJIT_INCLUDE='$unixRoot/.tools/luajit-src/src'"
 }
-if (-not $SkipConfigure) {
+$prototypeValue = if ($Prototypes) { 'ON' } else { 'OFF' }
+$cachePath = Join-Path $projectRoot ".tools\$buildName\CMakeCache.txt"
+$configuredPrototype = (Test-Path -LiteralPath $cachePath) -and
+    (Select-String -LiteralPath $cachePath -SimpleMatch "SNKRX_PERF5_PROTOTYPES:BOOL=$prototypeValue" -Quiet)
+if (-not $SkipConfigure -or -not $configuredPrototype) {
     $ErrorActionPreference = 'Continue'
-    & $bash -lc ("/opt/devkitpro/portlibs/3ds/bin/arm-none-eabi-cmake -S '$unixRoot/.tools/lovepotion-src' -B '$unixRoot/.tools/$buildName' -DCMAKE_BUILD_TYPE=Release $luaOptions")
+    & $bash -lc ("/opt/devkitpro/portlibs/3ds/bin/arm-none-eabi-cmake -S '$unixRoot/.tools/lovepotion-src' -B '$unixRoot/.tools/$buildName' -DCMAKE_BUILD_TYPE=Release $luaOptions -DSNKRX_PERF5_PROTOTYPES=$prototypeValue")
     $configureExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($configureExit -ne 0) { throw 'Runtime configuration failed. See docs/final-report.md for required portlibs.' }
@@ -51,7 +55,7 @@ foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $projectRoot 'native') 
     $sourceHashes[$file.Name] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
 }
 @{runtime_commit=$commit; https_commit='e1b77046dd3cf1a9f61ddeb63cb39d47c844c089';
-  lua=$Lua; native_sources=$sourceHashes;
+  lua=$Lua; prototypes=[bool]$Prototypes; native_sources=$sourceHashes;
   binary_sha256=(Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash;
   native_sha256=(Get-FileHash -LiteralPath (Join-Path $projectRoot 'native\snkrx_native.cpp') -Algorithm SHA256).Hash;
   compiler='devkitARM; Release; native -O3 -ffp-contract=off'} |

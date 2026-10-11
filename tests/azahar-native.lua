@@ -20,11 +20,15 @@ function T.install()
       assert(math.abs(ix-240) < .001 and math.abs(iy-135) < .001, 'Native inverse point transform is incorrect')
       love.graphics.pop()
       local oldRandom = random
+      local particleFixtures,denseFixtures=0,0
       if native.particle_step then
         for _, file in ipairs({'reference-gameobject.lua', 'reference-shared.lua'}) do
           local chunk = assert(loadstring(love.filesystem.read(file), '@reference/' .. file))
           setfenv(chunk, reference); chunk()
         end
+        for _,scalar in ipairs({false,true}) do
+        local packet=require('particle_prototype')
+        if scalar then packet.install(true) end
         for trial = 1, 100 do
           local args = {x=trial*.7, y=-trial*.9, v=trial*4, r=trial/8, duration=.03+trial/1000,
             w=3+trial/100, h=2+trial/200, color=fg[0], id='particle-fixture'}
@@ -40,9 +44,16 @@ function T.install()
           for tick=1,20 do
             local dt=tick%3==0 and .009 or 1/60
             local expected=next(fast.t.triggers)~=nil
-            local accepted=native.particle_step(fast,dt,math.cubic_in_out,Trigger.update)
+            local accepted
+            if scalar then
+              local before=packet.accepted
+              fast:update(dt)
+              accepted=packet.accepted>before
+            else
+              accepted=native.particle_step(fast,dt,math.cubic_in_out,Trigger.update)
+              if not accepted then fast:update(dt) end
+            end
             assert(accepted==expected, 'Standard particle must use native path until expiry')
-            if not accepted then fast:update(dt) end
             slow:update(dt)
             for _,field in ipairs({'x','y','w','h','v','dead'}) do
               assert(slow[field]==fast[field], 'Particle step differs: '..field..'/'..trial..'/'..tick)
@@ -57,6 +68,9 @@ function T.install()
           local x,t=custom.x,custom.t.time
           assert(not native.particle_step(custom,1/60,math.cubic_in_out,Trigger.update), 'Multiple timers must fall back')
           assert(custom.x==x and custom.t.time==t, 'Particle rejection mutated state')
+        end
+        if scalar then packet.restore() end
+        particleFixtures=particleFixtures+100
         end
       end
       local a, b = reference.Random(123), reference.Random(123)
@@ -115,6 +129,33 @@ function T.install()
         for _, class in ipairs(classes) do for _, actor in ipairs(group.objects.by_class[class]) do list[#list+1] = actor end end
         native.separate(fast, 16, list, .7, true)
         assert(equal(old.separation_f.x, fast.separation_f.x) and equal(old.separation_f.y, fast.separation_f.y), 'Native flat separation differs')
+      end
+      -- Dense mirror retains class/list order, duplicate class queries, moved
+      -- coordinates and ID equality; unknown ID representations reject safely.
+      if native.cloud_create then
+      local cloud=native.cloud_create()
+      assert(not native.cloud_reset(cloud,group,{first,second}), 'Numeric IDs must use the generic path')
+      for _,class in ipairs({first,second}) do
+        for _,actor in ipairs(group.objects.by_class[class]) do actor.id=tostring(actor.id) end
+      end
+      old.id,fast.id='1','1'
+      for i=1,200 do
+        if i%25==1 then assert(native.cloud_reset(cloud,group,{first,second})) end
+        for _,class in ipairs({first,second}) do
+          for j,actor in ipairs(group.objects.by_class[class]) do
+            actor.x,actor.y=math.sin(i+j)*70,math.cos(i-j)*60
+            assert(native.cloud_move(cloud,actor))
+          end
+        end
+        old.x,old.y=math.sin(i/7)*60,math.cos(i/13)*40; fast.x,fast.y=old.x,old.y
+        local classes=i%2==0 and {first,second} or {second,first,first}
+        reference.Physics.steering_separate(old,16,classes,.7)
+        assert(native.cloud_separate(cloud,fast,16,classes,.7))
+        assert(old.separation_f.x==fast.separation_f.x and old.separation_f.y==fast.separation_f.y,
+          'Dense mirror arithmetic/order differs/'..i)
+      end
+      cloud=nil; collectgarbage()
+      denseFixtures=200
       end
       local flags = {'seeking', 'fleeing', 'pursuing', 'evading', 'wandering', 'path_following', 'separating', 'aligning', 'cohesing'}
       -- Intentional finite-state repair: an exactly coincident neighbor has no
@@ -213,7 +254,7 @@ function T.install()
       collectgarbage('collect'); collectgarbage('collect')
       for i = 1, previewCount do assert(not previewWatch[i], 'Completed preview survives GC/' .. i) end
       random = oldRandom
-      return 'PASS: pristine Lua reference vs native: UID/RNG 500; wander/RNG 1000; rectangle 300; separation 300; forces 400; paired Box2D steering 400; preview values/RNG/world destruction/GC 64; particle lifecycle/RNG/fallback 100'
+      return 'PASS: pristine Lua reference vs native: UID/RNG 500; wander/RNG 1000; rectangle 300; separation 300; forces 400; paired Box2D steering 400; preview values/RNG/world destruction/GC 64; particle lifecycle/RNG/fallback '..particleFixtures..'; dense mirror '..denseFixtures
     end, debug.traceback)
     if not ok then love.filesystem.write('benchmark.txt', 'failed: ' .. result .. '\n'); love.event.quit(1); return end
     local draw = love.draw

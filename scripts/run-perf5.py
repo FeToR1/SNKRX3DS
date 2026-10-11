@@ -29,6 +29,10 @@ p.add_argument('--probe',action='store_true')
 p.add_argument('--virtual-clock',action='store_true')
 p.add_argument('--early-frame',action='store_true')
 p.add_argument('--particles',action='store_true')
+p.add_argument('--particle-values',action='store_true')
+p.add_argument('--dense-separation',action='store_true')
+p.add_argument('--verify-dense',action='store_true')
+p.add_argument('--scopes',action='store_true')
 p.add_argument('--grid-threshold',type=int,default=40)
 p.add_argument('--reuse-grid',action='store_true')
 p.add_argument('--finite-steering',action='store_true')
@@ -70,6 +74,11 @@ config=config.replace('return {','return {probe='+str(a.probe).lower()+',',1)
 config=config.replace('return {','return {virtualClock='+str(a.virtual_clock).lower()+',',1)
 config=config.replace('return {','return {earlyFrame='+str(a.early_frame).lower()+',',1)
 config=config.replace('return {','return {particles='+str(a.particles).lower()+',',1)
+config=config.replace('return {','return {particleValues='+str(a.particle_values).lower()+',',1)
+config=config.replace('return {','return {denseSeparation='+str(a.dense_separation).lower()+',',1)
+config=config.replace('return {','return {verifyDense='+str(a.verify_dense).lower()+',',1)
+config=config.replace('return {','return {scopes='+str(a.scopes).lower()+',',1)
+overrides={}
 with ZipFile(payload,'w',ZIP_DEFLATED) as z:
     def write(name,data):
         info=ZipInfo(name,(1980,1,1,0,0,0)); info.compress_type=ZIP_DEFLATED
@@ -87,18 +96,25 @@ with ZipFile(payload,'w',ZIP_DEFLATED) as z:
                     if a.reuse_grid: data=(root/'diagnostics/enemy_grid_reuse.lua').read_bytes()
                     assert data.count(b'count < 40')==1
                     data=data.replace(b'count < 40',f'count < {a.grid_threshold}'.encode())
-                if name=='optimizations.lua' and (a.finite_steering or a.lua_math): data=(root/'port/optimizations.lua').read_bytes()
+                if name=='optimizations.lua' and (a.finite_steering or a.lua_math):
+                    data=(root/'port/optimizations.lua').read_bytes(); overrides[name]=data
+                if name=='enemy_grid.lua' and (a.reuse_grid or a.grid_threshold!=40): overrides[name]=data
                 write(name,data)
     else:
         write('conf.lua',"function love.conf(t) t.identity='snkrx3ds-perf5'; t.modules.audio=false; t.modules.sound=false end\n")
         write('main.lua',"require('diagnostic')\n")
     write('diagnostic.lua',(root/'diagnostics/loop.lua').read_bytes())
     write('particle_prototype.lua',(root/'diagnostics/particles.lua').read_bytes())
+    write('separation_prototype.lua',(root/'diagnostics/separation.lua').read_bytes())
+    write('scope_prototype.lua',(root/'diagnostics/scopes.lua').read_bytes())
     write('diagnostic_config.lua',config)
 artifact=sd/'snkrx3ds-perf5.3dsx'
 artifact.write_bytes(patched.read_bytes()+payload.read_bytes())
 (dest/'harness.lua').write_bytes((root/'diagnostics/loop.lua').read_bytes())
 (dest/'diagnostic_config.lua').write_text(config)
+for name,data in overrides.items(): (dest/name).write_bytes(data)
+for name in ('particles.lua','separation.lua','scopes.lua'):
+    (dest/name).write_bytes((root/'diagnostics'/name).read_bytes())
 status=save/'diagnostic.txt'
 status.write_text('starting\n')
 startup=subprocess.STARTUPINFO(); startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW; startup.wShowWindow=0
@@ -108,6 +124,12 @@ manifest=vars(a).copy(); manifest['game']=str(a.game) if a.game else None
 manifest['runtime_path']=str(a.runtime_path) if a.runtime_path else None
 manifest.update(runtime_sha256=hashlib.sha256(runtime.read_bytes()).hexdigest(),payload_sha256=hashlib.sha256(payload.read_bytes()).hexdigest(),settings_sha256=hashlib.sha256(settings).hexdigest())
 if a.game: manifest['game_sha256']=hashlib.sha256(a.game.read_bytes()).hexdigest()
+manifest['source_commit']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
+for metadata in (root/'.tools').glob('*build.json'):
+    try: build=json.loads(metadata.read_text(encoding='utf-8-sig'))
+    except (ValueError,UnicodeError): continue
+    if str(build.get('binary_sha256','')).lower()==manifest['runtime_sha256']:
+        (dest/'runtime-build.json').write_bytes(metadata.read_bytes()); break
 proc=subprocess.Popen([r'D:\Applications\Azahar\azahar.exe',str(artifact)],startupinfo=startup)
 pid_file.write_text(str(proc.pid))
 begin=None
@@ -121,6 +143,9 @@ try:
             manifest['host_poll_seconds']=time.perf_counter()-begin if begin else None
             for name in ('diagnostic.csv','diagnostic.txt'):
                 (dest/name).write_bytes((save/name).read_bytes())
+            if a.dense_separation:
+                (dest/'dense-correctness.txt').write_bytes((save/'dense-correctness.txt').read_bytes())
+            if a.scopes: (dest/'scopes.csv').write_bytes((save/'scopes.csv').read_bytes())
             if a.profile!='none':
                 for name in ('call-profile.csv','call-edges.csv','profile-overhead.txt'):
                     (dest/name).write_bytes((save/name).read_bytes())

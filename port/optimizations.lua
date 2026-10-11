@@ -247,9 +247,13 @@ function O.installSteering()
         if dx > -range and dx < range then
           local oy = object.y
           local dy = y - oy
-          if dy > -range and dy < range and math.distance(ox, oy, x, y) < range then
-            local nx, ny = math.normalize(dx, dy)
-            local length = math.length(nx, ny)
+          local distance = math.sqrt(dx*dx + dy*dy)
+          if dy > -range and dy < range and distance < range then
+            local nx, ny = dx, dy
+            if not (dx > -0.0001 and dx < 0.0001 and dy > -0.0001 and dy < 0.0001) then
+              nx, ny = dx/distance, dy/distance
+            end
+            local length = math.sqrt(nx*nx + ny*ny)
             if length ~= 0 then
               fx, fy = fx + rs*(nx/length), fy + rs*(ny/length)
             end

@@ -1,0 +1,8 @@
+complete
+mode=empty
+policy=real
+isolate=none
+steps=6000
+lua=Lua 5.1
+vm=LuaJIT 2.1.1788856981
+jit=false

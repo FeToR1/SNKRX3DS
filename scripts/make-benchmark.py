@@ -48,6 +48,7 @@ with ZipFile(args.game or root / 'dist/snkrx3ds-game.love') as source, ZipFile(o
     benchmark = benchmark.replace(b'function B.install()', f"B.rosterType = '{args.roster}'\nB.unitLevel = {args.unit_level}\nfunction B.install()".encode())
     target.writestr('benchmark.lua', benchmark)
     if args.scenario == 'native':
+        target.writestr('particle_prototype.lua', (root/'diagnostics/particles.lua').read_bytes())
         target.writestr('reference-gameobject.lua', (root/'upstream/SNKRX/engine/game/gameobject.lua').read_bytes())
         target.writestr('reference-shared.lua', (root/'upstream/SNKRX/shared.lua').read_bytes())
 runtime = root / '.tools/lovepotion-3.0.2/benchmark-runtime.3dsx'
