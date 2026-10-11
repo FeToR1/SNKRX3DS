@@ -1,0 +1,27 @@
+Frame time is the interval between complete present calls, including event processing/waits.
+Present includes synchronization; emulator delays cannot be isolated from these timers.
+Update/draw are inclusive; physics is included in update. No allocation counter is available.
+mainmenu samples=58
+frame_ms mean=16.706 median=16.680 p95=17.583 p99=18.241 max=18.241 long=30
+update_ms mean=3.710 median=3.632 p95=4.484 p99=4.875 max=4.875 long=0
+draw_ms mean=4.622 median=4.504 p95=5.018 p99=5.029 max=5.029 long=0
+present_ms mean=0.310 median=0.310 p95=0.310 p99=0.310 max=0.310 long=0
+physics_ms mean=0.077 median=0.073 p95=0.135 p99=0.142 max=0.142 long=0
+arena-enemies samples=449
+frame_ms mean=22.277 median=18.210 p95=39.534 p99=79.197 max=116.092 long=395
+update_ms mean=12.018 median=8.008 p95=28.643 p99=65.733 max=89.120 long=89
+draw_ms mean=7.727 median=7.661 p95=8.853 p99=10.288 max=10.768 long=0
+present_ms mean=0.311 median=0.310 p95=0.311 p99=0.311 max=0.373 long=0
+physics_ms mean=0.747 median=0.330 p95=2.722 p99=4.707 max=14.724 long=0
+arena-empty samples=30
+frame_ms mean=18.482 median=16.727 p95=32.615 p99=60.202 max=60.202 long=22
+update_ms mean=4.057 median=2.629 p95=7.625 p99=37.972 max=37.972 long=1
+draw_ms mean=6.130 median=5.907 p95=7.799 p99=10.720 max=10.720 long=0
+present_ms mean=0.310 median=0.310 p95=0.310 p99=0.310 max=0.310 long=0
+physics_ms mean=0.090 median=0.056 p95=0.151 p99=0.660 max=0.660 long=0
+buy_screen samples=60
+frame_ms mean=20.785 median=16.712 p95=16.990 p99=284.867 max=284.867 long=45
+update_ms mean=6.169 median=1.260 p95=7.261 p99=275.829 max=275.829 long=1
+draw_ms mean=2.619 median=2.571 p95=2.586 p99=5.788 max=5.788 long=0
+present_ms mean=0.310 median=0.310 p95=0.310 p99=0.311 max=0.311 long=0
+physics_ms mean=0.002 median=0.000 p95=0.000 p99=0.094 max=0.094 long=0

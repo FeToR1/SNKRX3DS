@@ -1,0 +1,92 @@
+{
+  "none-16": {
+    "repetitions": 3,
+    "guest_fps": 39.784238127404265,
+    "host_fps": 39.68304722519326,
+    "update_ms_per_step": 9.802825528333333,
+    "draw_ms": 8.860138559193954,
+    "objects_mean": 98.16372795969774,
+    "debt_end_ms": 1.521712
+  },
+  "none-32": {
+    "repetitions": 3,
+    "guest_fps": 9.267578636580712,
+    "host_fps": 9.25301833458074,
+    "update_ms_per_step": 17.622128280000002,
+    "draw_ms": 11.130850459459458,
+    "objects_mean": 169.84545454545454,
+    "debt_end_ms": 1898.509042
+  },
+  "objects-16": {
+    "repetitions": 3,
+    "guest_fps": 41.35812741232315,
+    "host_fps": 40.31941631646139,
+    "update_ms_per_step": 9.529933343333333,
+    "draw_ms": 8.960609548780488,
+    "objects_mean": 97.46024096385543,
+    "debt_end_ms": 13.564566
+  },
+  "objects-32": {
+    "repetitions": 3,
+    "guest_fps": 9.354036715088,
+    "host_fps": 9.344459333660536,
+    "update_ms_per_step": 17.20174358,
+    "draw_ms": 11.508062054545453,
+    "objects_mean": 170.70909090909092,
+    "debt_end_ms": 1685.736587
+  },
+  "graphics-16": {
+    "repetitions": 3,
+    "guest_fps": 41.980821004088476,
+    "host_fps": 40.89256165177742,
+    "update_ms_per_step": 9.832837996666667,
+    "draw_ms": 8.419736394299287,
+    "objects_mean": 96.79097387173397,
+    "debt_end_ms": 11.065714
+  },
+  "graphics-32": {
+    "repetitions": 3,
+    "guest_fps": 9.372982989712701,
+    "host_fps": 9.369010434215816,
+    "update_ms_per_step": 17.43174913,
+    "draw_ms": 10.670519636363636,
+    "objects_mean": 170.22727272727272,
+    "debt_end_ms": 1728.534355
+  },
+  "batch-16": {
+    "repetitions": 3,
+    "guest_fps": 43.452634201900274,
+    "host_fps": 42.744808464091676,
+    "update_ms_per_step": 9.769222826666667,
+    "draw_ms": 8.133908376146788,
+    "objects_mean": 97.08715596330275,
+    "debt_end_ms": 6.545115
+  },
+  "batch-32": {
+    "repetitions": 3,
+    "guest_fps": 9.459097358556429,
+    "host_fps": 9.453674613939397,
+    "update_ms_per_step": 17.673066133333332,
+    "draw_ms": 10.129989398230087,
+    "objects_mean": 170.26126126126127,
+    "debt_end_ms": 1864.458418
+  },
+  "both-batch-16": {
+    "repetitions": 3,
+    "guest_fps": 44.06495910797516,
+    "host_fps": 44.02875543917,
+    "update_ms_per_step": 9.561121635,
+    "draw_ms": 8.249361739819005,
+    "objects_mean": 98.26244343891403,
+    "debt_end_ms": 13.550206
+  },
+  "both-batch-32": {
+    "repetitions": 3,
+    "guest_fps": 9.598364352380958,
+    "host_fps": 9.586854505102604,
+    "update_ms_per_step": 17.13022592,
+    "draw_ms": 10.071623945945946,
+    "objects_mean": 171.3153153153153,
+    "debt_end_ms": 1463.107081
+  }
+}

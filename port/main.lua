@@ -37,7 +37,7 @@ end
 function love.load()
   if love.graphics.set3D then love.graphics.set3D(false) end
   statusFont = love.graphics.newFont(12)
-  statusTitle = retainedStatus('SNKRX: ORIGINAL / PERF 5')
+  statusTitle = retainedStatus('SNKRX: ORIGINAL / PERF 6')
   statusControls = retainedStatus('Audio / effects disabled\nD-pad: turn; SELECT: exit\nTouch: pointer; A: click\nSTART: new run')
   report('loading')
   guarded(function()
@@ -70,6 +70,7 @@ function love.load()
     if ui then ui.load() end
     initialPlayerX, initialPlayerY = main.current.player.x, main.current.player.y
     profile.install()
+    require('perf6').install(require('perf6_config'))
     ready = true
   end)
   report(ready and 'loaded' or 'failed')

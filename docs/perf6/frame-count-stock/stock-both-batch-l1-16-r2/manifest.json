@@ -1,0 +1,17 @@
+{
+  "case": "stock-both-batch-l1-16-r2",
+  "game": "D:\\Coding\\SNKRX3DS\\.tools\\perf6-both-batch-new.love",
+  "runtime": "D:\\Coding\\SNKRX3DS\\.tools\\perf6-candidate.3dsx",
+  "enemies": 16,
+  "frames": 180,
+  "roster": "colors",
+  "level": 1,
+  "arena_level": 1,
+  "output_root": "docs\\perf6",
+  "game_sha256": "7814fae270513d5972507fd935ec29b6e0cc9e6891410fcc2404b1d1534dd3e5",
+  "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+  "payload_sha256": "1cd6a5cbbbb0ee62fc4d957aae368655af78da48a55c44c9639d379cf2b954b3",
+  "settings_sha256": "018dfb816eb0e0fb1774a4ae6d38e4281b84fb9467f3cf34b3e139a87b78ca17",
+  "source_commit": "47ac1cbdf2798bc3b1b63602a4ff974ec1d6000f",
+  "clock": "emulated guest wall time; host FPS not independently recorded in stock-loop metrics"
+}

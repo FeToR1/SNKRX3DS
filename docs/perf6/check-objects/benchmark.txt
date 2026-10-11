@@ -1,0 +1,5 @@
+complete
+PASS: deterministic particles/primitives/text fixture
+paired_lifetimes=160
+objects=true
+graphics=false

@@ -1,0 +1,72 @@
+{
+  "none": {
+    "repetitions": 3,
+    "guest_fps": 27.199805250386362,
+    "lua_mb": 4.583271026611328,
+    "checksum": 68988.48533333311,
+    "draw_calls_per_present": 548,
+    "vertices_per_present": 8468,
+    "count": 256,
+    "steps": 240,
+    "measured_steps": 180,
+    "simulation_seconds": 4,
+    "update_ms_per_step": 8.532269622736699,
+    "draw_ms_per_present": 26.771811840768258
+  },
+  "objects": {
+    "repetitions": 3,
+    "measured_steps": 180,
+    "simulation_seconds": 4,
+    "update_ms_per_step": 3.8816163189574877,
+    "draw_ms_per_present": 30.697153628795053,
+    "guest_fps": 27.656946422405074,
+    "lua_mb": 4.134002685546875,
+    "checksum": 68988.48533333311,
+    "draw_calls_per_present": 548,
+    "vertices_per_present": 8468,
+    "count": 256,
+    "steps": 240
+  },
+  "graphics": {
+    "repetitions": 3,
+    "draw_calls_per_present": 548,
+    "vertices_per_present": 8468,
+    "measured_steps": 180,
+    "count": 256,
+    "steps": 240,
+    "simulation_seconds": 4,
+    "update_ms_per_step": 8.424652992592682,
+    "draw_ms_per_present": 25.148290802262274,
+    "guest_fps": 28.55109698455612,
+    "lua_mb": 4.602531433105469,
+    "checksum": 68988.48533333311
+  },
+  "batch": {
+    "repetitions": 3,
+    "draw_ms_per_present": 21.57097960553368,
+    "guest_fps": 31.647550563116962,
+    "lua_mb": 4.202829360961914,
+    "checksum": 68988.48533333311,
+    "draw_calls_per_present": 38,
+    "vertices_per_present": 21780,
+    "steps": 240,
+    "count": 256,
+    "measured_steps": 180,
+    "simulation_seconds": 4,
+    "update_ms_per_step": 8.476389587353475
+  },
+  "both-batch": {
+    "repetitions": 3,
+    "update_ms_per_step": 3.9061184058774088,
+    "draw_ms_per_present": 21.316446247221037,
+    "guest_fps": 37.5028045954659,
+    "lua_mb": 4.140167236328125,
+    "checksum": 68988.48533333311,
+    "draw_calls_per_present": 38,
+    "count": 256,
+    "vertices_per_present": 21780,
+    "measured_steps": 180,
+    "simulation_seconds": 4,
+    "steps": 240
+  }
+}

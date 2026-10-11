@@ -1,0 +1,18 @@
+{
+  "case": "release-long-projectiles-l3-16",
+  "game": "D:\\Coding\\SNKRX3DS\\dist\\snkrx3ds-game.love",
+  "runtime": "D:\\Coding\\SNKRX3DS\\.tools\\perf6-candidate.3dsx",
+  "enemies": 16,
+  "frames": 6000,
+  "roster": "projectiles",
+  "level": 3,
+  "arena_level": 3,
+  "steps": 6000,
+  "output_root": "docs\\perf6",
+  "game_sha256": "022953a39aa5b882c2da69947660bb8a9207b6a4076905991f3a76d0b52a0cdc",
+  "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+  "payload_sha256": "f5a93421534cf28cf316421080019b63334cc6e27c9c3f7436ae0dd7b1eb2110",
+  "settings_sha256": "018dfb816eb0e0fb1774a4ae6d38e4281b84fb9467f3cf34b3e139a87b78ca17",
+  "source_commit": "47ac1cbdf2798bc3b1b63602a4ff974ec1d6000f",
+  "clock": "emulated guest wall time; host FPS not independently recorded in stock-loop metrics"
+}

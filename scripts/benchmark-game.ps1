@@ -3,8 +3,9 @@ param([switch]$Baseline, [switch]$Profile,
     [ValidateRange(1, 4)][int]$Heroes = 1,
     [ValidateRange(30, 6000)][int]$Frames = 120, [string]$GameArchive, [switch]$Wait,
     [switch]$Metrics, [ValidateRange(1, 120)][int]$TimeoutMinutes = 3,
-    [ValidateSet('stress', 'integration', 'native', 'render')][string]$Scenario = 'stress', [string]$RuntimePath, [switch]$Native,
-    [ValidateSet('classic', 'colors', 'projectiles')][string]$Roster = 'classic', [ValidateSet(1, 3)][int]$UnitLevel = 1)
+    [ValidateSet('stress', 'integration', 'native', 'render','perf6','perf6-mass')][string]$Scenario = 'stress', [string]$RuntimePath, [switch]$Native,
+    [ValidateSet('classic', 'colors', 'projectiles')][string]$Roster = 'classic', [ValidateSet(1, 3)][int]$UnitLevel = 1,
+    [ValidateSet(1,2,3)][int]$ArenaLevel = 1, [ValidateRange(0,60000)][int]$Steps = 0)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $pidFile = Join-Path $projectRoot '.tools\benchmark-test.pid'
@@ -23,6 +24,8 @@ $arguments = @((Join-Path $PSScriptRoot 'make-benchmark.py'))
 $arguments += @('--enemies', "$Enemies", '--frames', "$Frames", '--heroes', "$Heroes")
 $arguments += @('--scenario', $Scenario)
 $arguments += @('--roster', $Roster, '--unit-level', "$UnitLevel")
+$arguments += @('--arena-level', "$ArenaLevel")
+$arguments += @('--steps', "$Steps")
 if ($GameArchive) { $arguments += @('--game', $GameArchive) }
 if ($Native) { $arguments += '--native' }
 if ($Baseline) { $arguments += '--baseline' }

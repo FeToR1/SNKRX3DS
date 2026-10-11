@@ -1,6 +1,7 @@
 param([switch]$Azahar, [switch]$Original, [ValidateSet('Legacy', 'New')][string]$UI = 'New',
     [switch]$Native, [string]$CustomRuntime, [ValidatePattern('^[a-z0-9_-]+$')][string]$OutputName,
-    [ValidateSet('Auto','Lua','Native')][string]$NativeMath = 'Auto')
+    [ValidateSet('Auto','Lua','Native')][string]$NativeMath = 'Auto',
+    [ValidateSet('Auto','Off','Objects','Graphics','Batch','Both','BothBatch')][string]$Perf6 = 'Auto')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -42,6 +43,11 @@ if ($CustomRuntime) {
 }
 $usesLuaJIT = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('LuaJIT')
 $useNativeMath = $NativeMath -eq 'Native' -or ($NativeMath -eq 'Auto' -and -not $usesLuaJIT)
+$hasPerf6 = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('p6_pool')
+if ($Perf6 -eq 'Auto') { $Perf6 = if ($Original -and $Native -and $hasPerf6) { 'BothBatch' } else { 'Off' } }
+if ($Perf6 -ne 'Off' -and (-not $Native -or -not [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('p6_pool'))) {
+    throw 'PERF6 requires -Native and a runtime built with the PERF6 module.'
+}
 
 if ($Azahar) {
     $patchedPath = Join-Path $runtimeDir ($targetName + '-runtime-azahar.3dsx')
@@ -55,7 +61,7 @@ if (Test-Path -LiteralPath $gamePath) { Remove-Item -LiteralPath $gamePath }
 $game = [System.IO.Compression.ZipFile]::Open($gamePath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     $sourceFolder = if ($Original) { 'port' } else { 'prototype' }
-    $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'metrics.lua', 'ui.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
+    $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'metrics.lua', 'ui.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua','perf6.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
     foreach ($fileName in $files) {
         $sourcePath = Join-Path $projectRoot ($sourceFolder + '\' + $fileName)
         [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
@@ -67,6 +73,12 @@ try {
         $nativeValue = if ($Native) { 'true' } else { 'false' }
         $mathValue = if ($useNativeMath) { 'true' } else { 'false' }
         try { $configWriter.Write("return {ui = '$UI', native = $nativeValue, native_math = $mathValue}`n") } finally { $configWriter.Dispose() }
+        $objectsValue = ($Perf6 -in @('Objects','Both','BothBatch')).ToString().ToLowerInvariant()
+        $graphicsValue = ($Perf6 -in @('Graphics','Batch','Both','BothBatch')).ToString().ToLowerInvariant()
+        $batchValue = ($Perf6 -in @('Batch','BothBatch')).ToString().ToLowerInvariant()
+        $perfEntry = $game.CreateEntry('perf6_config.lua')
+        $perfWriter = New-Object System.IO.StreamWriter($perfEntry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+        try { $perfWriter.Write("return {objects=$objectsValue,graphics=$graphicsValue,batch=$batchValue}`n") } finally { $perfWriter.Dispose() }
         $upstreamPath = Join-Path $projectRoot 'upstream\SNKRX'
         foreach ($source in (Get-ChildItem -LiteralPath $upstreamPath -Recurse -File -Filter '*.lua')) {
             $relative = $source.FullName.Substring($upstreamPath.Length + 1).Replace('\', '/')

@@ -1,0 +1,50 @@
+{
+  "equivalence-both-batch-16": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  },
+  "equivalence-graphics-16": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  },
+  "equivalence-none-16": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  },
+  "equivalence-objects-16": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  },
+  "equivalence-both-batch-32": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  },
+  "equivalence-graphics-32": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  },
+  "equivalence-none-32": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  },
+  "equivalence-objects-32": {
+    "frames": 600,
+    "equal_object_count_trace": true,
+    "canonical_trigger_order": true,
+    "production_fps_claim": false
+  }
+}

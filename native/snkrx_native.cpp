@@ -262,9 +262,11 @@ int steeringUpdate(lua_State* L) {
 #include "perf5_particles.hpp"
 #include "perf5_separation.hpp"
 #endif
+#include "perf6.hpp"
 extern "C" int luaopen_snkrx_native(lua_State* L) {
     const luaL_Reg methods[] = {{"host_time", hostTime}, {"uid", uid}, {"wander", wander}, {"rectangle", rectangle}, {"separate", separate}, {"steering_force", steeringForce}, {"steering_update", steeringUpdate}, {"framebuffer", framebuffer}, {nullptr, nullptr}};
     lua_newtable(L); luaL_register(L, nullptr, methods);
+    perf6::registerMethods(L);
     lua_pushcfunction(L, perf5::begin); lua_setfield(L, -2, "profile_begin");
     lua_pushcfunction(L, perf5::finish); lua_setfield(L, -2, "profile_finish");
     lua_pushcfunction(L, probe); lua_setfield(L, -2, "probe");

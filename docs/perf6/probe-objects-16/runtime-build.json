@@ -1,0 +1,17 @@
+﻿{
+    "binary_sha256":  "81093355F6C00726EC4DBA02E2801ECF627E911BD7B8504F308EE6DCFFAD5912",
+    "compiler":  "devkitARM; Release; native -O3 -ffp-contract=off",
+    "lua":  "LuaJIT",
+    "runtime_commit":  "7f2b36a4fb472287dbb9c55151dbd8b26410b376",
+    "https_commit":  "e1b77046dd3cf1a9f61ddeb63cb39d47c844c089",
+    "native_sources":  {
+                           "snkrx_native.cpp":  "C4D94AEC59C8CB891975B2CB12EE22BFAEE405F588643590F03189D157139FB0",
+                           "perf5_particles.hpp":  "6AC5A3FC808D2FD6F6690CECF8B4C133F4A1F522A9D9E238CB8663F4EDF09F81",
+                           "perf5_profiler.hpp":  "6622C4321FD4FC3221765D335C2C635D53BB5C392A5287A830B5E1C80B7B026C",
+                           "perf6.hpp":  "0C8D3A8305CBFE52361C7D2CD4717B1D765882A8E1DA2A26F94EA4B5EE800037",
+                           "perf5_probe.hpp":  "72E80E45E51CF8988D621BBD483646C2279C7173299D9BCD9C8DB43A2D83F12C",
+                           "perf5_separation.hpp":  "419458347CFD7A1A2FCA9C8DF869A01DD60D982304FFCCD0E2DF9C9458551505"
+                       },
+    "prototypes":  false,
+    "native_sha256":  "C4D94AEC59C8CB891975B2CB12EE22BFAEE405F588643590F03189D157139FB0"
+}

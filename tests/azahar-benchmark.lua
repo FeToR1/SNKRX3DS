@@ -3,7 +3,13 @@
 local B = {stage = 'menu', draws = 0, samples = {}, enemyFrames = 0, enemyTarget = 8, sampleFrames = 120, heroTarget = 1}
 function B.report(status)
   local lines = {status, 'stage=' .. B.stage, 'draws=' .. B.draws,
-    'heroes=' .. B.heroTarget, 'roster=' .. (B.roster or 'not-purchased')}
+    'heroes=' .. B.heroTarget, 'roster=' .. (B.roster or 'not-purchased'), 'arena-level='..tostring(B.actualStage or 'not-entered'),
+    'simulation-steps='..tostring(B.combatFrame and frame-B.combatFrame or 0)}
+  local p6=package.loaded.perf6
+  if p6 then
+    lines[#lines+1]='native-particles-created='..tostring(p6.created)
+    lines[#lines+1]='native-particles-materialized='..tostring(p6.migrated)
+  end
   for name, row in pairs(B.samples) do
     lines[#lines + 1] = string.format('%s: %.2f fps; frames=%d; enemies=%d; min-fps=%d; steps=%.2f; min-heroes=%d; max-objects=%d',
       name, row.count/math.max(row.elapsed, 0.000001), row.count, row.maxEnemies, row.minFPS,
@@ -16,6 +22,16 @@ function B.report(status)
 end
 function B.install()
   local load, update = love.load, love.update
+  local present=love.graphics.present
+  love.graphics.present=function(...)
+    present(...)
+    if B.finish then
+      -- Include the last completed presentation in equal-step measurements.
+      local m=require('metrics');local c=m.last.counts
+      if m.enabled and c then m.sample(c[1],c[2],c[3],c[4],c[5]) end
+      B.report('complete');love.event.quit()
+    end
+  end
   function love.load(...)
     love.math.setRandomSeed(327)
     load(...)
@@ -36,6 +52,7 @@ function B.install()
       elseif current.name == 'buy_screen' and B.stage == 'transition' then
         B.stage, B.shopStart = 'shop', B.draws
       elseif B.stage == 'shop' and B.draws > B.shopStart + 60 then
+        if B.sampleSteps>0 then random=Random(327) end
         if B.heroTarget == 1 and B.rosterType == 'classic' and B.unitLevel == 1 then
           B.roster = current.cards[1].unit
           assert(current:buy(B.roster, 1), 'Could not buy first hero')
@@ -55,19 +72,26 @@ function B.install()
           B.roster = table.concat(bought, ',')
         end
         assert(#current.units == B.heroTarget, 'Unexpected party size')
+        for _,unit in ipairs(current.units) do assert(unit.level==B.unitLevel,'Unexpected hero level') end
+        if B.sampleSteps>0 then random=Random(327) end
         input.keyboard_state['return'] = true
         B.stage = 'enter-arena'
       elseif current.name == 'arena' then
         input.keyboard_state['return'] = false
         input.keyboard_state.a = true
         B.stage = 'arena'
-        if not B.arenaStart then B.arenaStart = B.draws end
+        if not B.arenaStart then
+          assert(current.level==B.arenaLevel,'Unexpected arena level')
+          B.actualStage=current.level;B.arenaStart = B.draws;B.arenaSimulationStart=frame
+        end
         if current.player then
           for _, unit in ipairs(current.player:get_all_units()) do unit.hp = 1000000 end
         end
-        if B.draws > B.arenaStart + 30 then
+        local settled=B.sampleSteps>0 and frame>B.arenaSimulationStart+30 or B.sampleSteps==0 and B.draws>B.arenaStart+30
+        if settled then
           if not B.combatStarted then
             B.combatStarted = true
+            B.combatFrame=frame
             local profile = require('profile')
             if profile.enabled then profile.totals = {}; profile.phase = 'combat' end
           end
@@ -84,6 +108,7 @@ function B.install()
       if current.name == 'arena' or B.stage == 'menu' or B.stage == 'shop' then
         local enemies = current.enemies and #current.main:get_objects_by_classes(current.enemies) or 0
         local name = current.name == 'arena' and (B.combatStarted and 'arena-enemies' or 'arena-empty') or current.name
+        if B.sampleSteps>0 and B.combatFrame==frame then name='arena-empty' end
         local row = B.samples[name]
         if not row then row = {count = 0, elapsed = 0, maxEnemies = 0, minFPS = 1000, steps = 0, minHeroes = 1000, maxObjects = 0}; B.samples[name] = row end
         -- Ignore startup and let each phase settle before collecting timings.
@@ -108,7 +133,10 @@ function B.install()
         end
       end
       -- Writing to emulated SD every few frames distorts the measurements.
-      if B.enemyFrames >= B.sampleFrames or B.draws >= B.sampleFrames + 1000 then B.report('complete'); love.event.quit() end
+      if B.sampleSteps>0 then
+        if B.combatFrame and frame-B.combatFrame>=B.sampleSteps then B.finish=true end
+        assert(B.finish or B.draws<B.sampleFrames+1000,'Equal-step fixture timed out')
+      elseif B.enemyFrames >= B.sampleFrames or B.draws >= B.sampleFrames + 1000 then B.report('complete'); love.event.quit() end
     end, debug.traceback)
     if not ok then B.report('failed: ' .. errorText); love.event.quit(1) end
   end

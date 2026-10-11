@@ -1,0 +1,18 @@
+{
+  "case": "legacy-none-l3-16-r1",
+  "game": "D:\\Coding\\SNKRX3DS\\.tools\\perf6-control\\legacy.love",
+  "runtime": "D:\\Coding\\SNKRX3DS\\.tools\\perf6-control\\runtime.3dsx",
+  "enemies": 16,
+  "frames": 600,
+  "roster": "projectiles",
+  "level": 3,
+  "arena_level": 3,
+  "steps": 600,
+  "output_root": "docs\\perf6",
+  "game_sha256": "aa6084a1afbe791c90020768c985e76f2325c243c6ba8c0b80147bb2bbe742ca",
+  "runtime_sha256": "a79bad06f308de57338f6ff7de5fa9319c87eb0b57e93a89c0b77b781f6cffbe",
+  "payload_sha256": "0634c10983582c593559550afc8a7fdf1ed51d586c59c059afa9bf280769ac23",
+  "settings_sha256": "018dfb816eb0e0fb1774a4ae6d38e4281b84fb9467f3cf34b3e139a87b78ca17",
+  "source_commit": "47ac1cbdf2798bc3b1b63602a4ff974ec1d6000f",
+  "clock": "emulated guest wall time; host FPS not independently recorded in stock-loop metrics"
+}

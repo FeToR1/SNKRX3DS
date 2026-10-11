@@ -18,7 +18,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Point-transform patch failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Transform-stack patch failed.' }
 & python (Join-Path $PSScriptRoot 'patch-perf5-probes.py')
 if ($LASTEXITCODE -ne 0) { throw 'Diagnostic probe patch failed.' }
-foreach ($patch in @('patch-box2d-probe.py','patch-body-health.py','patch-triangle-batch.py','patch-command-ownership.py','patch-luajit-cmake.py','patch-frame-start.py','patch-frame-pacing.py')) {
+foreach ($patch in @('patch-box2d-probe.py','patch-body-health.py','patch-triangle-batch.py','patch-command-ownership.py','patch-luajit-cmake.py','patch-frame-start.py','patch-frame-pacing.py','patch-perf6-fans.py','patch-rng-state.py')) {
     & python (Join-Path $PSScriptRoot $patch)
     if ($LASTEXITCODE -ne 0) { throw "Runtime patch failed: $patch" }
 }

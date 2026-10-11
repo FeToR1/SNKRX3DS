@@ -1,0 +1,10 @@
+complete
+stage=arena
+draws=457
+heroes=4
+roster=archer,scout,engineer,swordsman
+arena-level=1
+arena-empty: 56.21 fps; frames=31; enemies=0; min-fps=53; steps=1.06; min-heroes=4; max-objects=37
+buy_screen: 48.02 fps; frames=61; enemies=0; min-fps=45; steps=1.26; min-heroes=0; max-objects=15
+mainmenu: 59.83 fps; frames=59; enemies=0; min-fps=52; steps=1.00; min-heroes=7; max-objects=43
+arena-enemies: 48.37 fps; frames=180; enemies=16; min-fps=44; steps=1.24; min-heroes=4; max-objects=159

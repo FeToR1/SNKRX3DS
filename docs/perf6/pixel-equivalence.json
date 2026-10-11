@@ -1,0 +1,53 @@
+{
+  "passed": true,
+  "modes": {
+    "batch": {
+      "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+      "mode": "batch",
+      "images": {
+        "perf6-top.bgr": "fba69cce4b59389763eaaef151fceacb85cdc7ca81779f1bd0866f9225333b8d",
+        "perf6-bottom.bgr": "830dc117e6c6dbb97b83aa9f8063da2d55efe45da005c4b3379f925238a1486f"
+      }
+    },
+    "both": {
+      "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+      "mode": "both",
+      "images": {
+        "perf6-top.bgr": "fba69cce4b59389763eaaef151fceacb85cdc7ca81779f1bd0866f9225333b8d",
+        "perf6-bottom.bgr": "830dc117e6c6dbb97b83aa9f8063da2d55efe45da005c4b3379f925238a1486f"
+      }
+    },
+    "both-batch": {
+      "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+      "mode": "both-batch",
+      "images": {
+        "perf6-top.bgr": "fba69cce4b59389763eaaef151fceacb85cdc7ca81779f1bd0866f9225333b8d",
+        "perf6-bottom.bgr": "830dc117e6c6dbb97b83aa9f8063da2d55efe45da005c4b3379f925238a1486f"
+      }
+    },
+    "graphics": {
+      "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+      "mode": "graphics",
+      "images": {
+        "perf6-top.bgr": "fba69cce4b59389763eaaef151fceacb85cdc7ca81779f1bd0866f9225333b8d",
+        "perf6-bottom.bgr": "830dc117e6c6dbb97b83aa9f8063da2d55efe45da005c4b3379f925238a1486f"
+      }
+    },
+    "none": {
+      "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+      "mode": "none",
+      "images": {
+        "perf6-top.bgr": "fba69cce4b59389763eaaef151fceacb85cdc7ca81779f1bd0866f9225333b8d",
+        "perf6-bottom.bgr": "830dc117e6c6dbb97b83aa9f8063da2d55efe45da005c4b3379f925238a1486f"
+      }
+    },
+    "objects": {
+      "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+      "mode": "objects",
+      "images": {
+        "perf6-top.bgr": "fba69cce4b59389763eaaef151fceacb85cdc7ca81779f1bd0866f9225333b8d",
+        "perf6-bottom.bgr": "830dc117e6c6dbb97b83aa9f8063da2d55efe45da005c4b3379f925238a1486f"
+      }
+    }
+  }
+}

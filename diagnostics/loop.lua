@@ -35,6 +35,33 @@ local function setup()
   if D.game then
     if D.virtualClock then love.timer.getTime=function() return simulationClock end end
     love.load()
+    if D.orderedTriggers then
+      assert(D.virtualClock and D.policy=='one','Canonical trigger order is an equivalence fixture only')
+      -- LuaJIT seeds string hashing independently of the gameplay RNG. The
+      -- original pairs(triggers) order is therefore different across processes,
+      -- even with a virtual clock and an identical game seed. Canonicalize only
+      -- this test fixture, never production or performance measurements.
+      local original=Trigger.update
+      function Trigger:update(dt)
+        local previous=pairs
+        pairs=function(t)
+          if t~=self.triggers then return previous(t) end
+          local keys={};for key in previous(t) do keys[#keys+1]=key end
+          table.sort(keys,function(a,b)
+            if type(a)==type(b) then return a<b end
+            return type(a)<type(b)
+          end)
+          local i=0
+          return function()
+            repeat i=i+1 until not keys[i] or t[keys[i]]~=nil
+            if keys[i] then return keys[i],t[keys[i]] end
+          end,t,nil
+        end
+        local good,err=pcall(original,self,dt)
+        pairs=previous
+        if not good then error(err,0) end
+      end
+    end
     if D.particles then require('particle_prototype').install(D.particleValues) end
     if D.denseSeparation then require('separation_prototype').install(D.verifyDense) end
     assert(main and main.current,'Game initialization failed')

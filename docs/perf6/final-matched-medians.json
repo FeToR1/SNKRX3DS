@@ -1,0 +1,42 @@
+{
+  "none-16": {
+    "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+    "repetitions": 3,
+    "guest_fps": 40.085229361880494,
+    "host_fps": 39.642226447119555,
+    "update_ms_per_step": 9.874208935,
+    "draw_ms": 8.782732724565756,
+    "debt_end_ms": 25.334758,
+    "objects_mean": 97.45476772616136
+  },
+  "none-32": {
+    "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+    "repetitions": 3,
+    "guest_fps": 9.224135125395867,
+    "host_fps": 9.153548902653592,
+    "update_ms_per_step": 17.732880825,
+    "draw_ms": 11.163287794642857,
+    "debt_end_ms": 1964.415583,
+    "objects_mean": 169.82882882882882
+  },
+  "both-batch-16": {
+    "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+    "repetitions": 3,
+    "guest_fps": 44.06495910797516,
+    "host_fps": 44.02875543917,
+    "update_ms_per_step": 9.561121635,
+    "draw_ms": 8.249361739819005,
+    "debt_end_ms": 13.550206,
+    "objects_mean": 98.26244343891403
+  },
+  "both-batch-32": {
+    "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+    "repetitions": 3,
+    "guest_fps": 9.598364352380958,
+    "host_fps": 9.586854505102604,
+    "update_ms_per_step": 17.13022592,
+    "draw_ms": 10.071623945945946,
+    "debt_end_ms": 1463.107081,
+    "objects_mean": 171.3153153153153
+  }
+}

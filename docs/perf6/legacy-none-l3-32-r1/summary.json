@@ -1,0 +1,23 @@
+{
+  "frames": 117,
+  "fps": 8.824568299041525,
+  "update_ms_per_step": 19.668568435,
+  "steps_per_present": 5.128205128205129,
+  "draw_ms": 8.831268393162393,
+  "physics_ms_per_step": 2.4509231816666666,
+  "debt_end_ms": 3198.90711,
+  "debt_max_ms": 3198.90711,
+  "enemies_min": 32.0,
+  "enemies_max": 32.0,
+  "projectiles_max": 4.0,
+  "heap_start_mb": 6.184195,
+  "heap_end_mb": 5.962198,
+  "heap_max_mb": 8.665655,
+  "elapsed_seconds": 13.258438944,
+  "steps": 600.0,
+  "simulation_seconds": 10.0,
+  "simulation_speed": 0.7542366067556859,
+  "objects_mean": 187.51282051282053,
+  "objects_max": 461.0,
+  "effects_max": 413.0
+}

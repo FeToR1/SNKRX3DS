@@ -9,6 +9,7 @@ p.add_argument('--runtime',type=Path,default=root/'.tools/lovepotion-luajit-buil
 p.add_argument('--new',default='snkrx3ds-game')
 p.add_argument('--legacy',default='snkrx3ds-game-legacy')
 p.add_argument('--native-math',choices=('lua','native'),default='lua')
+p.add_argument('--perf6',choices=('off','objects','graphics','batch','both','both-batch'),default='both-batch')
 a=p.parse_args()
 runtime = a.runtime.read_bytes()
 def check(name, ui):
@@ -21,6 +22,10 @@ def check(name, ui):
         assert game.read('snkrx.lua') == (root / 'upstream/SNKRX/main.lua').read_bytes()
         math_value='true' if a.native_math=='native' else 'false'
         assert game.read('port_config.lua').decode().strip() == f"return {{ui = '{ui}', native = true, native_math = {math_value}}}"
+        options={'objects':a.perf6 in ('objects','both','both-batch'),'graphics':a.perf6 in ('graphics','batch','both','both-batch'),'batch':a.perf6 in ('batch','both-batch')}
+        expected='return {'+','.join(k+'='+str(v).lower() for k,v in options.items())+'}'
+        assert game.read('perf6_config.lua').decode().strip()==expected
+        assert game.read('perf6.lua')==(root/'port/perf6.lua').read_bytes()
         assert not {'benchmark.lua','diagnostic.lua','particle_prototype.lua','separation_prototype.lua'}.intersection(game.namelist())
         assert b'particle_step' not in runtime and b'cloud_create' not in runtime, 'Diagnostic prototypes leaked into production'
         assert game.read('LuaJIT-COPYRIGHT') == (root/'.tools/luajit-src/COPYRIGHT').read_bytes()

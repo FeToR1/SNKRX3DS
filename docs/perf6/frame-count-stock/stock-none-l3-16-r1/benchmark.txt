@@ -1,0 +1,10 @@
+complete
+stage=arena
+draws=440
+heroes=4
+roster=wizard,archer,scout,cannoneer
+arena-level=3
+arena-empty: 59.83 fps; frames=31; enemies=0; min-fps=41; steps=1.00; min-heroes=4; max-objects=35
+arena-enemies: 43.81 fps; frames=180; enemies=16; min-fps=18; steps=1.37; min-heroes=4; max-objects=242
+mainmenu: 59.83 fps; frames=59; enemies=0; min-fps=52; steps=1.00; min-heroes=7; max-objects=43
+buy_screen: 47.40 fps; frames=61; enemies=0; min-fps=44; steps=1.28; min-heroes=0; max-objects=15

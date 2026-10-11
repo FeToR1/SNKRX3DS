@@ -1,0 +1,1 @@
+PASS: retained text/transforms match raster within 1/255 per channel and preserve draw color

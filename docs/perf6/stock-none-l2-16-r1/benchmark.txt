@@ -1,0 +1,11 @@
+complete
+stage=arena
+draws=803
+heroes=4
+roster=vagrant,swordsman,archer,scout
+arena-level=2
+simulation-steps=600
+arena-enemies: 52.48 fps; frames=525; enemies=16; min-fps=37; steps=1.14; min-heroes=4; max-objects=191
+arena-empty: 59.83 fps; frames=32; enemies=16; min-fps=53; steps=1.00; min-heroes=4; max-objects=82
+mainmenu: 59.83 fps; frames=59; enemies=0; min-fps=52; steps=1.00; min-heroes=7; max-objects=43
+buy_screen: 45.06 fps; frames=61; enemies=0; min-fps=40; steps=1.34; min-heroes=0; max-objects=15

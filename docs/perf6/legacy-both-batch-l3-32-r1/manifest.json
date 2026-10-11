@@ -1,0 +1,18 @@
+{
+  "case": "legacy-both-batch-l3-32-r1",
+  "game": "D:\\Coding\\SNKRX3DS\\dist\\snkrx3ds-game-legacy.love",
+  "runtime": "D:\\Coding\\SNKRX3DS\\.tools\\perf6-candidate.3dsx",
+  "enemies": 32,
+  "frames": 600,
+  "roster": "projectiles",
+  "level": 3,
+  "arena_level": 3,
+  "steps": 600,
+  "output_root": "docs\\perf6",
+  "game_sha256": "445daa1ebc586cd4819ebe5b8c6a799bd36951748aee2d69af28a100381ead5e",
+  "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+  "payload_sha256": "2d7ff4dc4cc1bab3f9efadee8a3a66b8ebad8beb8aa64fb4cffb4c88f1fac60f",
+  "settings_sha256": "018dfb816eb0e0fb1774a4ae6d38e4281b84fb9467f3cf34b3e139a87b78ca17",
+  "source_commit": "47ac1cbdf2798bc3b1b63602a4ff974ec1d6000f",
+  "clock": "emulated guest wall time; host FPS not independently recorded in stock-loop metrics"
+}

@@ -1,0 +1,14 @@
+quit
+source=upstream/SNKRX
+ready=true
+frames=1176
+top=true
+bottom=true
+fps=41
+state=buy_screen
+audio=disabled
+postprocessing=disabled
+vm=LuaJIT 2.1.1788856981
+initial-player=273.62513794403,173.80572126109
+player=nil,nil
+

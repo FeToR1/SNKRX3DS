@@ -1,0 +1,11 @@
+{
+  "gameplay_seed": 327,
+  "virtual_clock": true,
+  "perf6_disabled_in_both": true,
+  "equal_trace": false,
+  "first_different_frame": 1,
+  "different_frames": 566,
+  "reference": "deterministic-none-16\\diagnostic.csv",
+  "repeat": "deterministic-repeat-none-16\\diagnostic.csv",
+  "reason": "Independent VM string hashing changes unordered callback traversal; gameplay seed alone is insufficient."
+}

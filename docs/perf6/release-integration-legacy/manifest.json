@@ -1,0 +1,6 @@
+{
+  "ui": "Legacy",
+  "scenario": "integration",
+  "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+  "game_sha256": "445daa1ebc586cd4819ebe5b8c6a799bd36951748aee2d69af28a100381ead5e"
+}

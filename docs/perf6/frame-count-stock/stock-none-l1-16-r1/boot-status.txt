@@ -1,0 +1,14 @@
+quit
+source=upstream/SNKRX
+ready=true
+frames=457
+top=true
+bottom=true
+fps=44
+state=arena
+audio=disabled
+postprocessing=disabled
+vm=LuaJIT 2.1.1788856981
+initial-player=273.62513794403,173.80572126109
+player=237.22320556641,118.92623901367
+

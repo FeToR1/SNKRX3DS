@@ -1,0 +1,20 @@
+{
+  "resolution_factor": 1,
+  "cpu_clock_percentage": 100,
+  "jit": false,
+  "is_new_3ds": true,
+  "settings_sha256": "018dfb816eb0e0fb1774a4ae6d38e4281b84fb9467f3cf34b3e139a87b78ca17",
+  "graphics_api": 1,
+  "ffi": false,
+  "frame_limit": 100,
+  "runtime_sha256": "e8709a05b50729691fed599f8ecc6d7cb26a183302e64665973559e43f44a463",
+  "use_vsync": true,
+  "emulator_sha256": "E6D76F0BDF35A935E128265100A6DB39FF559F1E14C5AF6520175BE65F89E84E",
+  "use_hw_shader": true,
+  "seed": 327,
+  "date": "2026-10-11T18:49:41.967590+03:00",
+  "emulator_path": "D:/Applications/Azahar/azahar.exe",
+  "emulator_version": "2126.2",
+  "emulator_commit": "219d743",
+  "hash_seed": "CTR PS random service; independent of gameplay RNG"
+}

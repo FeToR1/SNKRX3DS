@@ -28,6 +28,7 @@ p.add_argument('--profile',choices=('none','sample','calls'),default='none')
 p.add_argument('--interval',type=int,default=5000)
 p.add_argument('--probe',action='store_true')
 p.add_argument('--virtual-clock',action='store_true')
+p.add_argument('--ordered-triggers',action='store_true',help='Test-only canonical trigger traversal for cross-process equivalence; not release timing')
 p.add_argument('--early-frame',action='store_true')
 p.add_argument('--particles',action='store_true')
 p.add_argument('--particle-values',action='store_true')
@@ -40,13 +41,15 @@ p.add_argument('--reuse-grid',action='store_true')
 p.add_argument('--finite-steering',action='store_true')
 p.add_argument('--lua-math',action='store_true',help='Keep native UID, use Lua table math')
 p.add_argument('--runtime-path',type=Path)
+p.add_argument('--output-root',type=Path,default=Path('docs/perf5'))
 a=p.parse_args()
 root=Path(__file__).resolve().parent.parent
 sd=Path(os.environ['APPDATA'])/'Azahar/sdmc'
 save=sd/'save/snkrx3ds-perf5'
 save.mkdir(parents=True,exist_ok=True)
-dest=root/'docs/perf5'/a.case
-assert dest.resolve().is_relative_to((root/'docs/perf5').resolve())
+assert (root/a.output_root).resolve().is_relative_to((root/'docs').resolve())
+dest=root/a.output_root/a.case
+assert dest.resolve().is_relative_to((root/a.output_root).resolve())
 dest.mkdir(parents=True,exist_ok=True)
 runtime=root/{'official':'.tools/lovepotion-3.0.2/lovepotion.3dsx',
               'control':'.tools/perf4-control/runtime.3dsx','current':'.tools/lovepotion-build/lovepotion.3dsx'}[a.runtime]
@@ -74,6 +77,7 @@ config=f"return {{game={str(bool(a.game)).lower()}, mode='{a.mode}',policy='{a.p
 payload=root/'.tools/perf5.love'
 config=config.replace('return {','return {probe='+str(a.probe).lower()+',',1)
 config=config.replace('return {','return {virtualClock='+str(a.virtual_clock).lower()+',',1)
+config=config.replace('return {','return {orderedTriggers='+str(a.ordered_triggers).lower()+',',1)
 config=config.replace('return {','return {earlyFrame='+str(a.early_frame).lower()+',',1)
 config=config.replace('return {','return {particles='+str(a.particles).lower()+',',1)
 config=config.replace('return {','return {particleValues='+str(a.particle_values).lower()+',',1)
@@ -120,6 +124,10 @@ artifact.write_bytes(patched.read_bytes()+payload.read_bytes())
 for name,data in overrides.items(): (dest/name).write_bytes(data)
 for name in ('particles.lua','separation.lua','scopes.lua','time_profile.lua'):
     (dest/name).write_bytes((root/'diagnostics'/name).read_bytes())
+if a.game:
+    with ZipFile(a.game) as source:
+        for name in ('perf6.lua','perf6_config.lua'):
+            if name in source.namelist(): (dest/name).write_bytes(source.read(name))
 status=save/'diagnostic.txt'
 status.write_text('starting\n')
 startup=subprocess.STARTUPINFO(); startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW; startup.wShowWindow=0
@@ -128,6 +136,7 @@ settings=config_path.read_bytes()
 for key,value in [('cpu_clock_percentage','100'),('frame_limit','100'),('resolution_factor','1'),('is_new_3ds','true')]:
     assert re.search(r'^'+key+'='+value+r'\r?$',settings.decode(),re.M), 'Unexpected emulator setting: '+key
 manifest=vars(a).copy(); manifest['game']=str(a.game) if a.game else None
+manifest['output_root']=str(a.output_root)
 manifest['runtime_path']=str(a.runtime_path) if a.runtime_path else None
 manifest.update(runtime_sha256=hashlib.sha256(runtime.read_bytes()).hexdigest(),payload_sha256=hashlib.sha256(payload.read_bytes()).hexdigest(),settings_sha256=hashlib.sha256(settings).hexdigest())
 if a.game: manifest['game_sha256']=hashlib.sha256(a.game.read_bytes()).hexdigest()

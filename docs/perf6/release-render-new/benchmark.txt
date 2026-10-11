@@ -1,0 +1,2 @@
+complete
+PASS: 60-frame static renderer fixture and framebuffer capture
