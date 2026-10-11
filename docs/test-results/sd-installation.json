@@ -1,0 +1,12 @@
+﻿{
+    "card":  "E:\\",
+    "installed":  "E:\\3ds\\snkrx3ds-game\\snkrx3ds-game.3dsx",
+    "firmware_unchanged":  {
+                               "boot.firm":  "FA6D49F216BDA6274A68D55108DCABC4A1B0CCDCDD157030B7C06BF2455A183D",
+                               "boot.3dsx":  "9C95EF995E34F7FCE2DAB7BF3D6FF19D952837D032586A11256F5AE0B2A3FEE6"
+                           },
+    "sha256":  "8FA3238244D284DE47B6AEBFD9A2E09D94EF06ACF4342769ED78A420A244981E",
+    "label":  "3DS",
+    "bytes":  3763755,
+    "backup":  "D:\\Coding\\SNKRX3DS\\.tools\\sd-backups\\20261011-121612"
+}

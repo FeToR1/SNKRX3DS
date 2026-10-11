@@ -9,10 +9,10 @@ function B.report(status)
       name, row.count/math.max(row.elapsed, 0.000001), row.count, row.maxEnemies, row.minFPS,
       row.steps/math.max(row.count, 1), row.minHeroes, row.maxObjects)
   end
-  love.filesystem.write('benchmark.txt', table.concat(lines, '\n') .. '\n')
   require('metrics').report()
   local profile = require('profile')
   if profile.enabled then profile.frames = B.enemyFrames; profile.report() end
+  love.filesystem.write('benchmark.txt', table.concat(lines, '\n') .. '\n')
 end
 function B.install()
   local load, update = love.load, love.update

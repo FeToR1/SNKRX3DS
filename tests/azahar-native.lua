@@ -5,6 +5,13 @@ function T.install()
     load(...)
     local ok, result = xpcall(function()
       local native = require('snkrx_native')
+      -- Load pristine reference classes in their own environment. The live
+      -- Physics/Random methods already dispatch to native helpers in this build.
+      local reference = setmetatable({}, {__index = _G})
+      for _, file in ipairs({'engine/math/random.lua','engine/game/physics.lua','engine/game/steering.lua'}) do
+        local chunk = assert(loadstring(love.filesystem.read(file), '@reference/' .. file))
+        setfenv(chunk, reference); chunk()
+      end
       love.graphics.push(); love.graphics.origin()
       love.graphics.translate(200, 120); love.graphics.scale(1.02, 1.02); love.graphics.translate(-240, -135)
       local px, py = love.graphics.transformPoint(240, 135)
@@ -13,7 +20,7 @@ function T.install()
       assert(math.abs(ix-240) < .001 and math.abs(iy-135) < .001, 'Native inverse point transform is incorrect')
       love.graphics.pop()
       local oldRandom = random
-      local a, b = Random(123), Random(123)
+      local a, b = reference.Random(123), reference.Random(123)
       for i = 1, 500 do
         assert(a:uid() == native.uid(b.generator), 'Native UID mismatch at ' .. i)
         assert(a:float() == b:float(), 'Native UID changed RNG consumption')
@@ -26,7 +33,7 @@ function T.install()
       for i = 1, 1000 do
         local radius, distance, jitter, weight = i%3 ~= 0 and 50 or nil,
           i%5 ~= 0 and 100 or nil, i%7 ~= 0 and 20 or nil, i%11 ~= 0 and .7 or nil
-        random = a; Physics.wander(old, radius, distance, jitter, weight)
+        random = a; reference.Physics.wander(old, radius, distance, jitter, weight)
         native.wander(fast, radius, distance, jitter, weight, b.generator)
         for _, field in ipairs({'wander_target', 'wander_f'}) do
           assert(old[field].x == fast[field].x and old[field].y == fast[field].y, 'Native wander mismatch: ' .. field .. '/' .. i)
@@ -43,7 +50,8 @@ function T.install()
       for i = 1, 300 do
         body:setPosition(math.sin(i)*80, math.cos(i)*40); body:setAngle(i/17)
         original.x, original.y = body:getPosition()
-        require('optimizations').syncRectangle(original)
+        original.shape.vertices = {body:getWorldPoints(fixture:getShape():getPoints())}
+        original.shape:get_centroid(); original.shape:move_to(original.x, original.y)
         native.rectangle(shape, body, points, original.x, original.y)
         for _, field in ipairs({'x', 'y', 'cx', 'cy'}) do assert(shape[field] == original.shape[field], 'Native rectangle differs: ' .. field) end
         for j = 1, 8 do assert(shape.vertices[j] == original.shape.vertices[j], 'Native rectangle vertex differs') end
@@ -51,6 +59,7 @@ function T.install()
       world:destroy()
       local first, second = Object:extend(), Object:extend()
       local group = {objects = {by_class = {[first] = {}, [second] = {}}}}
+      setmetatable(group, {__index = Group})
       for i = 1, 60 do
         local class = i%2 == 0 and first or second
         table.insert(group.objects.by_class[class], {id = i, x = math.sin(i)*80, y = math.cos(i)*60})
@@ -60,7 +69,7 @@ function T.install()
       for i = 1, 300 do
         old.x, old.y = math.sin(i)*70, math.cos(i)*40; fast.x, fast.y = old.x, old.y
         local classes = i%2 == 0 and {first, second} or {second, first, first}
-        Physics.steering_separate(old, 16, classes, .7)
+        reference.Physics.steering_separate(old, 16, classes, .7)
         native.separate(fast, 16, classes, .7, false)
         assert(equal(old.separation_f.x, fast.separation_f.x) and equal(old.separation_f.y, fast.separation_f.y), 'Native separation differs')
         local list = {}
@@ -77,7 +86,7 @@ function T.install()
           for j, flag in ipairs(flags) do actor[flag] = i%5 ~= j%5 end
           for j, vector in ipairs(vectors) do actor[vector] = Vector(math.sin(i+j)*120, math.cos(i-j)*80) end
         end
-        Physics.calculate_steering_force(old)
+        reference.Physics.calculate_steering_force(old)
         assert(native.steering_force(fast) == fast.steering_force)
         assert(equal(old.steering_force.x, fast.steering_force.x) and equal(old.steering_force.y, fast.steering_force.y), 'Native force differs')
         for _, flag in ipairs(flags) do assert(old[flag] == fast[flag]) end
@@ -87,7 +96,7 @@ function T.install()
         worlds[j] = love.physics.newWorld(0, 0)
         local body = love.physics.newBody(worlds[j], 0, 0, 'dynamic')
         love.physics.newFixture(body, love.physics.newRectangleShape(6, 4), 1)
-        local actor = setmetatable({body = body, x = 0, y = 0}, {__index = Physics})
+        local actor = setmetatable({body = body, x = 0, y = 0}, {__index = reference.Physics})
         actor:set_as_steerable(70, 300); actor.mass = 1.3
         actors[j] = actor
       end
@@ -100,7 +109,7 @@ function T.install()
           for j, flag in ipairs(flags) do actor[flag] = i%5 ~= j%5 end
           for j, vector in ipairs(vectors) do actor[vector]:set(math.sin(i+j)*120, math.cos(i-j)*80) end
         end
-        Physics.steering_update(actors[1], 1/60)
+        reference.Physics.steering_update(actors[1], 1/60)
         native.steering_update(actors[2], actors[2].body)
         for _, field in ipairs({'steering_force','applied_force','applied_impulse','apply_force_f','heading','side'}) do
           assert(equal(actors[1][field].x, actors[2][field].x) and equal(actors[1][field].y, actors[2][field].y), 'Batched steering differs: ' .. field .. '/' .. i)
@@ -153,7 +162,7 @@ function T.install()
       collectgarbage('collect'); collectgarbage('collect')
       for i = 1, previewCount do assert(not previewWatch[i], 'Completed preview survives GC/' .. i) end
       random = oldRandom
-      return 'PASS: UID/RNG 500; wander/RNG 1000; rectangle 300; separation 300; forces 400; paired Box2D steering 400; preview values/RNG/world destruction 64'
+      return 'PASS: pristine Lua reference vs native: UID/RNG 500; wander/RNG 1000; rectangle 300; separation 300; forces 400; paired Box2D steering 400; preview values/RNG/world destruction/GC 64'
     end, debug.traceback)
     if not ok then love.filesystem.write('benchmark.txt', 'failed: ' .. result .. '\n'); love.event.quit(1); return end
     local draw = love.draw

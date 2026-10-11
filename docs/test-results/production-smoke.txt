@@ -1,0 +1,15 @@
+PASS: ordinary unchanged production archive reached main menu and drew both screens; emulator stayed alive for 30 seconds. No benchmark, fixed seed, protected HP, or profiler.
+Scope: startup only; hidden-window keyboard/movie automation was unreliable. Interactive gameplay is tested separately through native integration handlers.
+Production emulator artifact SHA256: 086408f1da070b9e432179047a52b7271d96950da8dd9b389c00dd66e23fc8e0
+drawing
+source=upstream/SNKRX
+ready=true
+frames=1
+top=true
+bottom=true
+fps=0
+state=mainmenu
+audio=disabled
+postprocessing=disabled
+initial-player=273.05353498098,150.04152681047
+player=273.05353498098,150.04152681047

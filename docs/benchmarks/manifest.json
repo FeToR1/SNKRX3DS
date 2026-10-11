@@ -1,0 +1,28 @@
+﻿{
+    "legacy_sha256":  "B74CAA491F13140495A209B0C9369626EB93D8DACFF3FA7409835D8ED425A1A9",
+    "fixed_seed":  327,
+    "custom_runtime_sha256":  "61111C68B8556E2E6BCEEBBF17087B7E47EBEA9FBBEC78983AD3AC75AC143310",
+    "utc":  "2026-10-11T01:09:51.6733073Z",
+    "baseline_sha256":  "CE669F93334EF46255DC1292EA9FC7AB328432F64911073405E219CBCAE7BDAC",
+    "config_sha256":  "89ACBA375FC9755A4ABE0ABE6D92F0E3E5C3A9DB30A99EAC94A5BD6AA9F49213",
+    "heroes":  4,
+    "new_sha256":  "0C31FBDE85BB01B10F2C7D01136DDFB538923B1F3128327FE0CFE147D53FB7A1",
+    "official_runtime_archive_sha256":  "EB25E6F8D6E7A40BFEE29A619F07FAAB4F7296A4BDBDAA8F14D7A8AA0912B132",
+    "config_relevant":  [
+                            "screenshot_resolution_factor\\default=true",
+                            "screenshot_resolution_factor=0",
+                            "cpu_clock_percentage\\default=true",
+                            "cpu_clock_percentage=100",
+                            "resolution_factor\\default=true",
+                            "resolution_factor=1",
+                            "frame_limit\\default=true",
+                            "frame_limit=100",
+                            "is_new_3ds\\default=true",
+                            "is_new_3ds=true"
+                        ],
+    "note":  "Controlled combat; minimum enemy count, natural spawning continues; fixture HP protects the test party.",
+    "emulator_version":  "2126.2 | HEAD-219d743; MSVC",
+    "emulator_sha256":  "E6D76F0BDF35A935E128265100A6DB39FF559F1E14C5AF6520175BE65F89E84E",
+    "baseline_step":  "1/60; dt capped at 0.1; excess time discarded",
+    "new_step":  "1/60; at most six steps per render, debt retained"
+}

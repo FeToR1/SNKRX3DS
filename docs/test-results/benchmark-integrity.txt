@@ -1,0 +1,13 @@
+before-4h16e: completed; combat rows=119
+before-4h2e: completed; combat rows=119
+before-4h32e: completed; combat rows=119
+before-4h8e: completed; combat rows=119
+before-projectiles-l3-16e: completed; combat rows=119
+legacy-4h8e: completed; combat rows=119
+new-4h16e: completed; combat rows=119
+new-4h2e: completed; combat rows=119
+new-4h32e: completed; combat rows=119
+new-4h8e: completed; combat rows=119
+new-colors-long-16e: completed; combat rows=1799
+new-projectiles-l3-16e: completed; combat rows=119
+PASS: all 12 exports complete; measured payload/runtime hashes match distributed builds.
