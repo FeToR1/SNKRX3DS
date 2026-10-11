@@ -507,6 +507,15 @@ local function checkGroups()
 end
 function love.load()
   local ok, reason = xpcall(function()
+    local watched = setmetatable({}, {__mode = 'v'})
+    do
+      local group = {objects = {{x = 0, y = 0}}, cell_size = 64}
+      group.objects[1].group = group
+      require('optimizations').snapshotCells(group)
+      watched[1] = group
+    end
+    collectgarbage('collect'); collectgarbage('collect')
+    assert(watched[1] == nil, 'Spatial snapshots retain completed groups through weak-key value cycles')
     checkTypes(); checkInput(); checkText(); checkSteering(); checkGeometry(); checkAnimations(); checkGroups(); checkEnemyGrid(); checkBars(); checkStats()
     -- Execute the actual upstream selection block as the reference.
     local sourceFile = assert(io.open(root .. '/upstream/SNKRX/player.lua', 'r'))

@@ -10,12 +10,14 @@ function B.report(status)
       row.steps/math.max(row.count, 1), row.minHeroes, row.maxObjects)
   end
   love.filesystem.write('benchmark.txt', table.concat(lines, '\n') .. '\n')
+  require('metrics').report()
   local profile = require('profile')
   if profile.enabled then profile.frames = B.enemyFrames; profile.report() end
 end
 function B.install()
   local load, update = love.load, love.update
   function love.load(...)
+    love.math.setRandomSeed(327)
     load(...)
     if system then system.load_run = function() return {} end end
     B.report('running')
@@ -34,17 +36,20 @@ function B.install()
       elseif current.name == 'buy_screen' and B.stage == 'transition' then
         B.stage, B.shopStart = 'shop', B.draws
       elseif B.stage == 'shop' and B.draws > B.shopStart + 60 then
-        if B.heroTarget == 1 then
+        if B.heroTarget == 1 and B.rosterType == 'classic' and B.unitLevel == 1 then
           B.roster = current.cards[1].unit
           assert(current:buy(B.roster, 1), 'Could not buy first hero')
         else
           -- The same three attacking heroes in both archives. Extra gold is
           -- confined to this isolated test build and goes through the real shop.
           gold = 100
-          local roster = {'vagrant', 'swordsman', 'archer', 'scout'}
+          local roster = B.rosterType == 'projectiles' and {'wizard', 'archer', 'scout', 'cannoneer'} or
+            B.rosterType == 'colors' and {'archer', 'scout', 'engineer', 'swordsman'} or {'vagrant', 'swordsman', 'archer', 'scout'}
           local bought = {}
           for i = 1, B.heroTarget do
-            assert(current:buy(roster[i], i), 'Could not buy ' .. roster[i])
+            for copy = 1, B.unitLevel == 3 and 9 or 1 do
+              assert(current:buy(roster[i], i), 'Could not buy ' .. roster[i])
+            end
             bought[i] = roster[i]
           end
           B.roster = table.concat(bought, ',')
@@ -70,14 +75,15 @@ function B.install()
           -- collisions, attacks and hit effects. Production builds do not do this.
           local enemies = current.main:get_objects_by_classes(current.enemies)
           for i = #enemies + 1, B.enemyTarget do
-            Seeker{group = current.main, x = current.x1 + 45 + (i%4)*65,
-              y = current.y1 + 35 + math.floor((i-1)/4)*85, level = current.level}
+            -- All fixture spawns lie inside the unchanged arena, including 32 enemies.
+            Seeker{group = current.main, x = current.x1 + 28 + ((i-1)%8)*44,
+              y = current.y1 + 30 + (math.floor((i-1)/8)%4)*46, level = current.level}
           end
         end
       end
       if current.name == 'arena' or B.stage == 'menu' or B.stage == 'shop' then
         local enemies = current.enemies and #current.main:get_objects_by_classes(current.enemies) or 0
-        local name = current.name == 'arena' and (enemies >= 3 and 'arena-enemies' or 'arena-empty') or current.name
+        local name = current.name == 'arena' and (B.combatStarted and 'arena-enemies' or 'arena-empty') or current.name
         local row = B.samples[name]
         if not row then row = {count = 0, elapsed = 0, maxEnemies = 0, minFPS = 1000, steps = 0, minHeroes = 1000, maxObjects = 0}; B.samples[name] = row end
         -- Ignore startup and let each phase settle before collecting timings.
@@ -91,13 +97,18 @@ function B.install()
             if current[group] then objects = objects + #current[group].objects end
           end
           row.maxObjects = math.max(row.maxObjects, objects)
+          local projectiles = 0
+          for _, class in ipairs({Projectile, EnemyProjectile}) do
+            projectiles = projectiles + #(current.main.objects.by_class[class] or {})
+          end
+          require('metrics').sample(name, enemies, objects, projectiles, current.effects and #current.effects.objects or 0)
           local fps = love.timer.getFPS()
           if fps > 0 then row.minFPS = math.min(row.minFPS, fps) end
           if name == 'arena-enemies' then B.enemyFrames = B.enemyFrames + 1 end
         end
       end
       -- Writing to emulated SD every few frames distorts the measurements.
-      if B.enemyFrames >= B.sampleFrames or B.draws >= 1200 then B.report('complete'); love.event.quit() end
+      if B.enemyFrames >= B.sampleFrames or B.draws >= B.sampleFrames + 1000 then B.report('complete'); love.event.quit() end
     end, debug.traceback)
     if not ok then B.report('failed: ' .. errorText); love.event.quit(1) end
   end

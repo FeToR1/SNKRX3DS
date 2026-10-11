@@ -6,3 +6,4 @@
 /snkrx3ds.lst
 /.tools/
 /dist/
+__pycache__/

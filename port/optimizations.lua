@@ -2,7 +2,6 @@
 -- scanning desktop-sized lookup tables in the 3DS Lua interpreter every frame.
 local O = {}
 local enemyGrid = require('enemy_grid')
-local cellSnapshots = setmetatable({}, {__mode = 'k'})
 
 function O.installTypes()
   local original = Object.is
@@ -27,8 +26,8 @@ function O.installTypes()
 end
 
 function O.snapshotCells(group)
-  local snapshot = cellSnapshots[group]
-  if not snapshot then snapshot = {objects = {}, xs = {}, ys = {}, count = 0}; cellSnapshots[group] = snapshot end
+  local snapshot = group._cellSnapshot
+  if not snapshot then snapshot = {objects = {}, xs = {}, ys = {}, count = 0}; group._cellSnapshot = snapshot end
   local objects, xs, ys, count = snapshot.objects, snapshot.xs, snapshot.ys, 0
   for i = 1, #group.objects do
     local object = group.objects[i]
@@ -41,7 +40,7 @@ function O.snapshotCells(group)
 end
 
 function O.ensureCells(group)
-  local snapshot = cellSnapshots[group]
+  local snapshot = group._cellSnapshot
   if not snapshot or snapshot.built then return end
   local cells, objects, xs, ys = group.cells, snapshot.objects, snapshot.xs, snapshot.ys
   local size = snapshot.cellSize
@@ -68,6 +67,7 @@ function O.syncRectangle(self)
   end
   local points = self._localBodyPoints
   if #points ~= 8 then return false end
+  if O.native then return O.native.rectangle(shape, self.body, points, self.x, self.y) end
   local x1, y1, x2, y2, x3, y3, x4, y4 = self.body:getWorldPoints(unpack(points))
   -- Same summation order as Polygon:get_centroid, then the same translation
   -- as Polygon:move_to. Preserve the upstream centroid before translation.
@@ -80,6 +80,40 @@ function O.syncRectangle(self)
   vertices[5], vertices[6], vertices[7], vertices[8] = x3 + dx, y3 + dy, x4 + dx, y4 + dy
   shape.x, shape.y = self.x, self.y
   return true
+end
+
+function O.installPreviews()
+  -- Upstream tooltips allocate a temporary physics world. Its callbacks capture
+  -- the group; explicit destruction releases their registry references.
+  local function preview(character, level, read)
+    local group = Group():set_as_physics_world(32, 0, 0, {'player','enemy','projectile','enemy_projectile'})
+    local player
+    local ok, result = pcall(function()
+      player = Player{group = group, leader = true, character = character, level = level, follower_index = 1}
+      player:update(0)
+      return read(player)
+    end)
+    -- init_unit also registers hidden bars in the current screen's effects
+    -- group. Retire those through its normal deletion path on the next update.
+    if player then
+      player.dead = true
+      if player.hp_bar then player.hp_bar.dead = true end
+      if player.effect_bar then player.effect_bar.dead = true end
+    end
+    group:destroy()
+    if not ok then error(result, 0) end
+    return result
+  end
+  get_character_stat = function(character, level, stat)
+    return preview(character, level, function(player) return math.round(player[stat], 2) end)
+  end
+  get_character_stat_string = function(character, level)
+    return preview(character, level, function(player)
+      return '[red]HP: [red]' .. player.max_hp .. '[fg], [red]DMG: [red]' .. player.dmg .. '[fg], [green]ASPD: [green]' .. math.round(player.aspd_m, 2) ..
+        'x[fg], [blue]AREA: [blue]' .. math.round(player.area_dmg_m*player.area_size_m, 2) .. 'x[fg], [yellow]DEF: [yellow]' ..
+        math.round(player.def, 2) .. '[fg], [green]MVSPD: [green]' .. math.round(player.v, 2) .. '[fg]'
+    end)
+  end
 end
 
 function O.installBars()
@@ -124,6 +158,12 @@ function O.circleQuery(circle, polygon)
 end
 
 function O.installGroups()
+  local destroy = Group.destroy
+  function Group:destroy()
+    local result = destroy(self)
+    self._cellSnapshot, self._enemyGrid = nil, nil
+    return result
+  end
   local add = Group.add
   function Group:add(object)
     local result = add(self, object)
@@ -216,6 +256,7 @@ function O.installSteering()
     local fx, fy = 0, 0
     local range = 2*rs
     local neighbors = enemyGrid.query(self, rs, classes)
+    if O.native then return O.native.separate(self, rs, neighbors or classes, weight, neighbors ~= nil) end
     if neighbors then
       fx, fy = accumulate(self, rs, range, neighbors, fx, fy)
       self.separation_f:set(fx*(weight or 1), fy*(weight or 1))
@@ -229,6 +270,7 @@ function O.installSteering()
     self.separation_f:set(fx*(weight or 1), fy*(weight or 1))
   end
   local function force(self)
+    if O.native then return O.native.steering_force(self) end
     local x, y = 0, 0
     -- Preserve addition order and all observable force/flag fields.
     if self.seeking then x, y = x + self.seek_f.x, y + self.seek_f.y end
@@ -249,6 +291,12 @@ function O.installSteering()
   end
   local function steering(self, dt)
     if not self.steerable or not self.steering_enabled then return end
+    if O.native and self.body and type(self.body) == 'userdata' and
+      self.calculate_steering_force == force and self.calculate_applied_force == Physics.calculate_applied_force and
+      self.calculate_applied_impulse == Physics.calculate_applied_impulse and self.apply_force == Physics.apply_force and
+      self.get_velocity == Physics.get_velocity and self.set_velocity == Physics.set_velocity then
+      return O.native.steering_update(self, self.body)
+    end
     local steeringForce = self:calculate_steering_force(dt):div(self.mass)
     local appliedForce = self:calculate_applied_force(dt):div(self.mass)
     local appliedImpulse = self:calculate_applied_impulse(dt):div(self.mass)
@@ -312,6 +360,27 @@ function O.installPhysics()
       class.get_position = position
     end
     if type(class) == 'table' and rawget(class, 'update_position') == oldUpdate then class.update_position = update end
+  end
+end
+
+function O.installNative()
+  local configured, config = pcall(require, 'port_config')
+  if not configured or not config.native then return end
+  O.native = assert(require('snkrx_native'), 'Native configuration requires the custom runtime')
+  local oldUid, oldInt, oldFloat = Random.uid, Random.int, Random.float
+  function Random:uid()
+    if self.int == oldInt and type(self.generator) == 'userdata' then return O.native.uid(self.generator) end
+    return oldUid(self)
+  end
+  local oldWander = Physics.wander
+  local function wander(self, rs, distance, jitter, weight)
+    if random.float == oldFloat and type(random.generator) == 'userdata' then
+      return O.native.wander(self, rs, distance, jitter, weight, random.generator)
+    end
+    return oldWander(self, rs, distance, jitter, weight)
+  end
+  for _, class in ipairs({Physics, Seeker, Player, EnemyCritter, Critter, Automaton, Overlord}) do
+    if class.wander == oldWander then class.wander = wander end
   end
 end
 
@@ -391,6 +460,7 @@ function O.install()
   if Physics then O.installPhysics() end
   if Group then O.installGroups() end
   if HPBar and EffectBar then O.installBars() end
+  if Random and Physics then O.installNative() end
   local bind = Input.bind
   function Input:bind(action, keys)
     local bySource = self._actionsBySource

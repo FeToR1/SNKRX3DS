@@ -1,5 +1,7 @@
 local compat = require('compat')
 local profile = require('profile')
+local metrics = require('metrics')
+local ui = require('port_config').ui == 'New' and require('ui')
 local ready, failure, frames = false, nil, 0
 local topDrawn, bottomDrawn = false, false
 local statusFont
@@ -34,7 +36,7 @@ end
 function love.load()
   if love.graphics.set3D then love.graphics.set3D(false) end
   statusFont = love.graphics.newFont(12)
-  statusTitle = retainedStatus('SNKRX: ORIGINAL / PERF 3')
+  statusTitle = retainedStatus('SNKRX: ORIGINAL / PERF 4')
   statusControls = retainedStatus('Audio / effects disabled\nD-pad: turn; SELECT: exit\nTouch: pointer; A: click\nSTART: new run')
   report('loading')
   guarded(function()
@@ -58,6 +60,8 @@ function love.load()
     love.mouse.setGrabbed = function() end
     report('initializing-original')
     init() -- Original asset definitions, characters and main menu.
+    require('optimizations').installPreviews()
+    if ui then ui.load() end
     initialPlayerX, initialPlayerY = main.current.player.x, main.current.player.y
     profile.install()
     ready = true
@@ -73,16 +77,24 @@ function love.update(dt)
   local sampleStarted = performance.sample and love.timer.getTime()
   local steps = 0
   guarded(function()
+    if ui then ui.tick(dt) end
     if input.joystick then
       local x = input.joystick:getGamepadAxis('leftx')
       input.gamepad_state.dpleft = x < -0.2 or input.joystick:isGamepadDown('dpleft')
       input.gamepad_state.dpright = x > 0.2 or input.joystick:isGamepadDown('dpright')
     end
-    accumulator = accumulator + math.min(dt, 0.1)
-    while accumulator >= fixed_dt do
+    -- Retain elapsed time after slow frames. Limit one rendering batch to six
+    -- fixed steps for responsiveness, keeping all remaining work as debt.
+    accumulator = accumulator + dt
+    while accumulator >= fixed_dt and steps < 6 do
       steps = steps + 1
       frame, time = frame + 1, time + fixed_dt
+      if ui then
+        local x, y = ui.beforeStep()
+        if x then cursorX, cursorY = x, y end
+      end
       input:update(fixed_dt); trigger:update(fixed_dt); camera:update(fixed_dt)
+      if ui then ui.afterCamera() end
       mouse:set(cursorX/sx, cursorY/sy)
       mouse_dt:set(mouse.x - last_mouse.x, mouse.y - last_mouse.y)
       update(fixed_dt); system.update()
@@ -90,8 +102,17 @@ function love.update(dt)
       last_mouse:set(mouse.x, mouse.y)
       accumulator = accumulator - fixed_dt
     end
+    SNKRX_SIMULATION_DEBT = accumulator
   end)
   frames = frames + 1
+  if metrics.enabled and not SNKRX_BENCHMARK and ready then
+    local c = main.current
+    local enemies, objects, projectiles = 0, 0, 0
+    for _, class in ipairs(c.enemies or {}) do enemies = enemies + #(c.main.objects.by_class[class] or {}) end
+    for _, group in ipairs({'main','effects','floor','post_main','ui'}) do if c[group] then objects = objects + #c[group].objects end end
+    for _, class in ipairs({Projectile, EnemyProjectile}) do projectiles = projectiles + #(c.main.objects.by_class[class] or {}) end
+    metrics.sample(c.name .. (c.name == 'arena' and (enemies > 0 and '-enemies' or '-empty') or ''), enemies, objects, projectiles, c.effects and #c.effects.objects or 0)
+  end
   if sampleStarted then
     performance.update = performance.update + love.timer.getTime() - sampleStarted
     performance.steps, performance.samples = performance.steps + steps, performance.samples + 1
@@ -103,13 +124,21 @@ end
 
 function love.draw(screen)
   local started = profile.enabled and love.timer.getTime()
+  if ui and ready then
+    guarded(function() ui.draw(screen) end)
+    if screen == 'bottom' then
+      if not bottomDrawn then bottomDrawn = true; report('drawing') end
+    else topDrawn = true end
+    if started then profile.add('loop.draw.' .. screen, love.timer.getTime() - started) end
+    return
+  end
   if screen == 'bottom' then
     love.graphics.setFont(statusFont)
     love.graphics.setColor(1, 0.8, 0.2)
     love.graphics.rectangle('line', 1, 1, 318, 238)
     love.graphics.setColor(1, 1, 1)
     if statusTitle then love.graphics.draw(statusTitle, 8, 8)
-    else love.graphics.print('SNKRX: ORIGINAL / PERF 3', 8, 8) end
+    else love.graphics.print('SNKRX: ORIGINAL / PERF 4', 8, 8) end
     if failure then love.graphics.printf(failure, 8, 32, 304)
     else
       love.graphics.print('Original Lua running / FPS: ' .. love.timer.getFPS(), 8, 32)
@@ -167,7 +196,13 @@ end
 function love.gamepadpressed(_, button)
   if button == 'back' then love.event.quit(); return end
   if not ready then return end
-  if button == 'a' then input.mouse_state.m1 = true end
+  if button == 'a' then
+    if not ui or not ui.confirm() then input.mouse_state.m1 = true end
+  end
+  if ui and button == 'b' then ui.backPending = {state = main.current, group = main.current.main} end
+  if ui and main.current.name ~= 'arena' and (button == 'dpleft' or button == 'dpright') then
+    ui.focus = math.max(1, math.min(#ui.buttons, ui.focus + (button == 'dpleft' and -1 or 1)))
+  end
   if button == 'start' and main.current:is(MainMenu) then
     guarded(function() main.current.arena_run_button:action() end)
   end
@@ -177,14 +212,33 @@ end
 function love.gamepadreleased(_, button)
   if not ready then return end
   if button == 'a' then input.mouse_state.m1 = false end
+  if ui and button == 'a' and ui.pressed and ui.pressed.id == 'confirm' then ui.pressed = nil end
   local mapped = input.index_to_gamepad_button[button]
   if mapped then input.gamepad_state[mapped] = false end
 end
-function love.touchpressed(_, x, y)
+function love.touchpressed(id, x, y)
+  if ui then
+    if ui.press(id, x, y) then return end
+    cursorX, cursorY = x*1.5*sx, (y-30)*1.5*sy
+    input.mouse_state.m1 = true
+    return
+  end
   cursorX, cursorY = x*400/320, y*225/240
 end
-function love.touchmoved(_, x, y) cursorX, cursorY = x*400/320, y*225/240 end
+function love.touchmoved(id, x, y)
+  if ui then
+    ui.move(id, x, y)
+    if ui.fallback then cursorX, cursorY = x*1.5*sx, (y-30)*1.5*sy end
+  else cursorX, cursorY = x*400/320, y*225/240 end
+end
+function love.touchreleased(id, x, y)
+  if ui then
+    if not ui.release(id, x, y) then input.mouse_state.m1 = false end
+  end
+end
 function love.quit()
   if ready then pcall(system.save_state) end
+  pcall(require('metrics').report)
   report('quit')
 end
+require('metrics').install()

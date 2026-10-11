@@ -1,4 +1,5 @@
-param([switch]$Azahar, [switch]$Original)
+param([switch]$Azahar, [switch]$Original, [ValidateSet('Legacy', 'New')][string]$UI = 'New',
+    [switch]$Native, [string]$CustomRuntime, [ValidatePattern('^[a-z0-9_-]+$')][string]$OutputName)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -8,6 +9,7 @@ $archivePath = Join-Path $runtimeDir 'runtime.zip'
 $runtimePath = Join-Path $runtimeDir 'lovepotion.3dsx'
 $outputDir = Join-Path $projectRoot 'dist'
 $targetName = if ($Original) { 'snkrx3ds-game' } else { 'snkrx3ds-lua' }
+if ($OutputName) { $targetName = $OutputName }
 $gamePath = Join-Path $outputDir ($targetName + '.love')
 $outputPath = Join-Path $outputDir ($targetName + '.3dsx')
 $runtimeUrl = 'https://github.com/lovebrew/lovepotion/releases/download/3.0.2/Nintendo.3DS-8c7140b.zip'
@@ -30,6 +32,14 @@ try {
     [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $runtimePath, $true)
 } finally { $archive.Dispose() }
 
+if ($Native -and -not $CustomRuntime) { $CustomRuntime = Join-Path $projectRoot '.tools\lovepotion-build\lovepotion.3dsx' }
+if ($CustomRuntime) {
+    $runtimePath = (Resolve-Path -LiteralPath $CustomRuntime).Path
+    if ($Native -and -not [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('snkrx_native')) {
+        throw 'The selected runtime does not contain the optional SNKRX native module.'
+    }
+}
+
 if ($Azahar) {
     $patchedPath = Join-Path $runtimeDir ($targetName + '-runtime-azahar.3dsx')
     $sdPath = if ($Original) { 'sdmc:/snkrx3ds-game.3dsx' } else { 'sdmc:/lovepotion.3dsx' }
@@ -42,13 +52,17 @@ if (Test-Path -LiteralPath $gamePath) { Remove-Item -LiteralPath $gamePath }
 $game = [System.IO.Compression.ZipFile]::Open($gamePath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     $sourceFolder = if ($Original) { 'port' } else { 'prototype' }
-    $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
+    $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'metrics.lua', 'ui.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
     foreach ($fileName in $files) {
         $sourcePath = Join-Path $projectRoot ($sourceFolder + '\' + $fileName)
         [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $game, $sourcePath, $fileName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
     if ($Original) {
+        $config = $game.CreateEntry('port_config.lua')
+        $configWriter = New-Object System.IO.StreamWriter($config.Open(), (New-Object System.Text.UTF8Encoding($false)))
+        $nativeValue = if ($Native) { 'true' } else { 'false' }
+        try { $configWriter.Write("return {ui = '$UI', native = $nativeValue}`n") } finally { $configWriter.Dispose() }
         $upstreamPath = Join-Path $projectRoot 'upstream\SNKRX'
         foreach ($source in (Get-ChildItem -LiteralPath $upstreamPath -Recurse -File -Filter '*.lua')) {
             $relative = $source.FullName.Substring($upstreamPath.Length + 1).Replace('\', '/')
@@ -159,12 +173,12 @@ try {
 
 Write-Output "Built: $outputPath"
 if ($Original -and -not $Azahar) {
-    $sdArchivePath = Join-Path $outputDir 'snkrx3ds-game-sd.zip'
+    $sdArchivePath = Join-Path $outputDir ($targetName + '-sd.zip')
     if (Test-Path -LiteralPath $sdArchivePath) { Remove-Item -LiteralPath $sdArchivePath }
     $sdArchive = [System.IO.Compression.ZipFile]::Open($sdArchivePath, [System.IO.Compression.ZipArchiveMode]::Create)
     try {
         [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-            $sdArchive, $outputPath, '3ds/snkrx3ds-game/snkrx3ds-game.3dsx',
+            $sdArchive, $outputPath, ('3ds/' + $targetName + '/' + $targetName + '.3dsx'),
             [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
     } finally { $sdArchive.Dispose() }
     Write-Output "SD card archive: $sdArchivePath"
