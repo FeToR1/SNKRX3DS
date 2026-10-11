@@ -1,0 +1,11 @@
+{
+  "lua": "luajit",
+  "source_commit": "c6ffc141a8762b41703f9287d63d93622a13dd8f",
+  "jit": false,
+  "ffi": false,
+  "system_allocator": true,
+  "library_sha256": "2b978992f4f1bdfe14a24215271e55fcc8b61f4841d45a892039d708d49daa1f",
+  "runtime_sha256": "64c7b538d4f62952e189780c5952fc437e45fac89736f398e956619d1a2d2d17",
+  "box2d": "3ds portlibs 2.4.1",
+  "note": "Same compiled backend objects; Lua API header/layout compatibility still requires runtime tests. Experimental hash PRNG seed configuration."
+}

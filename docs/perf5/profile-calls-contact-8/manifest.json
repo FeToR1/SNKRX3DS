@@ -1,0 +1,20 @@
+{
+  "case": "profile-calls-contact-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 180,
+  "frames": 1200,
+  "primitives": 0,
+  "profile": "calls",
+  "interval": 5000,
+  "runtime_sha256": "92ccc3189faf592bf17df137926d17eba1af2a9bb74b94127c412157b56a3924",
+  "payload_sha256": "d9b450b45c547f583b64cf3209a70f408d54f3846c3556795ae9f8b8171e89dd",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 22.745896700012963
+}

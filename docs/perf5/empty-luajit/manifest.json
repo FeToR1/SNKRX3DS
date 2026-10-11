@@ -1,0 +1,23 @@
+{
+  "case": "empty-luajit",
+  "runtime": "current",
+  "game": null,
+  "native": false,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 180,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "probe": false,
+  "virtual_clock": false,
+  "runtime_path": ".tools\\perf5-luajit.3dsx",
+  "runtime_sha256": "19e0110b52afb49f9d5e3eeebaa4761dd3fa7a347e18d00017ad027c2d91b8dc",
+  "payload_sha256": "e34ac419e0e6ce9371a7f7abff930771d54304fa8e7dddeefa03d1d2cbebbd04",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 3.2202928999904543
+}

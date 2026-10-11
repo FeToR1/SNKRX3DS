@@ -1,0 +1,23 @@
+{
+  "case": "batch-jit-real-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "real",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 600,
+  "frames": 1200,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "probe": true,
+  "virtual_clock": false,
+  "runtime_path": ".tools\\perf5-luajit.3dsx",
+  "runtime_sha256": "a386b14592b70c3cdd3e2dc8046dc1b7db1387027437fa3e90d4a000b99c98ca",
+  "payload_sha256": "d40bdf7183a5ab29556444785d5a0548e3be893cd53613187cf73330018e6971",
+  "settings_sha256": "b8f0190a4cba44deac4006bfcc31e7b4a9669d7b02b51c688c7444e9d5b5947b",
+  "host_poll_seconds": 10.261459700006526
+}

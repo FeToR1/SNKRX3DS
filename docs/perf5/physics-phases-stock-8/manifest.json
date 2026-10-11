@@ -1,0 +1,23 @@
+{
+  "case": "physics-phases-stock-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 180,
+  "frames": 240,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "probe": true,
+  "virtual_clock": false,
+  "runtime_path": ".tools\\perf5-stock-physics-profile.3dsx",
+  "runtime_sha256": "5bf3cab364bd8a88f730ab1b6bc1fbe9280a62b72c8e8c86f425ac651ded4f0a",
+  "payload_sha256": "d84e12e9a58a25e61b039fb3ae61e0ddbcfbd17361d969bc9c02362f3970f7cb",
+  "settings_sha256": "b8f0190a4cba44deac4006bfcc31e7b4a9669d7b02b51c688c7444e9d5b5947b",
+  "host_poll_seconds": 6.442815699992934
+}

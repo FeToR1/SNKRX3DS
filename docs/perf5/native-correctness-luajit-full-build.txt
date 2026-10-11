@@ -1,0 +1,2 @@
+complete
+PASS: pristine Lua reference vs native: UID/RNG 500; wander/RNG 1000; rectangle 300; separation 300; forces 400; paired Box2D steering 400; preview values/RNG/world destruction/GC 64; particle lifecycle/RNG/fallback 100; 100 retained-text transforms remain balanced

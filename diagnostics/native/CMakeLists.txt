@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.13)
+project(perf5_native LANGUAGES C)
+add_executable(perf5_native main.c)
+target_compile_options(perf5_native PRIVATE -O3 -Wall -Wextra)
+target_link_libraries(perf5_native PRIVATE citro2d citro3d ctru m)
+ctr_create_3dsx(perf5_native)

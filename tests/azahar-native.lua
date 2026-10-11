@@ -20,6 +20,45 @@ function T.install()
       assert(math.abs(ix-240) < .001 and math.abs(iy-135) < .001, 'Native inverse point transform is incorrect')
       love.graphics.pop()
       local oldRandom = random
+      if native.particle_step then
+        for _, file in ipairs({'reference-gameobject.lua', 'reference-shared.lua'}) do
+          local chunk = assert(loadstring(love.filesystem.read(file), '@reference/' .. file))
+          setfenv(chunk, reference); chunk()
+        end
+        for trial = 1, 100 do
+          local args = {x=trial*.7, y=-trial*.9, v=trial*4, r=trial/8, duration=.03+trial/1000,
+            w=3+trial/100, h=2+trial/200, color=fg[0], id='particle-fixture'}
+          local seed=random.generator:getState()
+          local slow=reference.HitParticle(table.shallow_copy(args))
+          local after=random.generator:getState()
+          random.generator:setState(seed)
+          local fast=HitParticle(table.shallow_copy(args))
+          assert(random.generator:getState()==after, 'Particle construction changed RNG')
+          fast.t.time, fast.flashes.trigger.time=slow.t.time, slow.flashes.trigger.time
+          local _, item=next(fast.t.triggers)
+          fast._perf5Tween, fast._perf5After=item,item.after
+          for tick=1,20 do
+            local dt=tick%3==0 and .009 or 1/60
+            local expected=next(fast.t.triggers)~=nil
+            local accepted=native.particle_step(fast,dt,math.cubic_in_out,Trigger.update)
+            assert(accepted==expected, 'Standard particle must use native path until expiry')
+            if not accepted then fast:update(dt) end
+            slow:update(dt)
+            for _,field in ipairs({'x','y','w','h','v','dead'}) do
+              assert(slow[field]==fast[field], 'Particle step differs: '..field..'/'..trial..'/'..tick)
+            end
+            assert(slow.t.time==fast.t.time and slow.flashes.trigger.time==fast.flashes.trigger.time, 'Particle clocks differ')
+            assert((slow.hfx.parent==nil)==(fast.hfx.parent==nil), 'Particle expiry side effect differs')
+            assert((next(slow.t.triggers)==nil)==(next(fast.t.triggers)==nil), 'Particle timer expiry differs')
+          end
+          local custom=HitParticle(table.shallow_copy(args))
+          local _, tween=next(custom.t.triggers); custom._perf5Tween,custom._perf5After=tween,tween.after
+          custom:change_color(.5, red[0])
+          local x,t=custom.x,custom.t.time
+          assert(not native.particle_step(custom,1/60,math.cubic_in_out,Trigger.update), 'Multiple timers must fall back')
+          assert(custom.x==x and custom.t.time==t, 'Particle rejection mutated state')
+        end
+      end
       local a, b = reference.Random(123), reference.Random(123)
       for i = 1, 500 do
         assert(a:uid() == native.uid(b.generator), 'Native UID mismatch at ' .. i)
@@ -162,7 +201,7 @@ function T.install()
       collectgarbage('collect'); collectgarbage('collect')
       for i = 1, previewCount do assert(not previewWatch[i], 'Completed preview survives GC/' .. i) end
       random = oldRandom
-      return 'PASS: pristine Lua reference vs native: UID/RNG 500; wander/RNG 1000; rectangle 300; separation 300; forces 400; paired Box2D steering 400; preview values/RNG/world destruction/GC 64'
+      return 'PASS: pristine Lua reference vs native: UID/RNG 500; wander/RNG 1000; rectangle 300; separation 300; forces 400; paired Box2D steering 400; preview values/RNG/world destruction/GC 64; particle lifecycle/RNG/fallback 100'
     end, debug.traceback)
     if not ok then love.filesystem.write('benchmark.txt', 'failed: ' .. result .. '\n'); love.event.quit(1); return end
     local draw = love.draw

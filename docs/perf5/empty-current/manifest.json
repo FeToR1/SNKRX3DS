@@ -1,0 +1,18 @@
+{
+  "case": "empty-current",
+  "runtime": "current",
+  "game": null,
+  "native": false,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 180,
+  "primitives": 0,
+  "runtime_sha256": "b6f75ea8716b9fce1124a76333b25f87eab2cc28dd4531342d0ad2684da4324f",
+  "payload_sha256": "b30544268ccd945cb8f04cd58b9bf3653151634301ae24ff01d97a9c06943266",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 3.2218068999936804
+}

@@ -1,0 +1,16 @@
+{
+  "top": {
+    "bytes": 288000,
+    "before_sha256": "6ccde8a6ca348aee0c51d73fd6cf71edd638789e89933373d7bbb214024432c6",
+    "after_sha256": "6ccde8a6ca348aee0c51d73fd6cf71edd638789e89933373d7bbb214024432c6",
+    "different_bytes": 0,
+    "same_length": true
+  },
+  "bottom": {
+    "bytes": 230400,
+    "before_sha256": "f0f4ec8ede73ae35e26a647d5f437c9e6ff0466fd2cfcfe63b4d55f1ef9000eb",
+    "after_sha256": "f0f4ec8ede73ae35e26a647d5f437c9e6ff0466fd2cfcfe63b4d55f1ef9000eb",
+    "different_bytes": 0,
+    "same_length": true
+  }
+}

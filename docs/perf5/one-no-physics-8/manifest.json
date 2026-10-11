@@ -1,0 +1,20 @@
+{
+  "case": "one-no-physics-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "physics",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 1200,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "runtime_sha256": "92ccc3189faf592bf17df137926d17eba1af2a9bb74b94127c412157b56a3924",
+  "payload_sha256": "34e2945826a48fa8913380d8be4057af0b7f42a503b5d1999dba894b9f9545a3",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 8.452817099983804
+}

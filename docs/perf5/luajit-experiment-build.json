@@ -1,0 +1,9 @@
+{
+  "source_commit": "c6ffc141a8762b41703f9287d63d93622a13dd8f",
+  "jit": false,
+  "ffi": false,
+  "system_allocator": true,
+  "library_sha256": "f5a0416e45db7add74458eefe8bad9718621d4bb5b7d354bd809a6cba99cce67",
+  "runtime_sha256": "a386b14592b70c3cdd3e2dc8046dc1b7db1387027437fa3e90d4a000b99c98ca",
+  "note": "Same compiled backend objects; Lua API header/layout compatibility still requires runtime tests. Experimental hash PRNG seed configuration."
+}

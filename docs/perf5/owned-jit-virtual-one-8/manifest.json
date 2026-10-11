@@ -1,0 +1,23 @@
+{
+  "case": "owned-jit-virtual-one-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 240,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "probe": true,
+  "virtual_clock": true,
+  "runtime_path": ".tools\\perf5-luajit.3dsx",
+  "runtime_sha256": "02683f31ba16d5178be8e1b11f8dcf11254c3b5f0cff16c4979615034e6617d9",
+  "payload_sha256": "d96dc2d259d07cc12769fc9d03e35800d67981fdce455b72745b2ecb81177f27",
+  "settings_sha256": "b8f0190a4cba44deac4006bfcc31e7b4a9669d7b02b51c688c7444e9d5b5947b",
+  "host_poll_seconds": 4.627039999992121
+}

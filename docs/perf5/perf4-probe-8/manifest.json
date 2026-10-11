@@ -1,0 +1,23 @@
+{
+  "case": "perf4-probe-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 1200,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "probe": true,
+  "virtual_clock": false,
+  "runtime_path": null,
+  "runtime_sha256": "929b0090da1ec632b2ae95e4b4d6a8d4ec853b11ff4b1325139ea675a3c07e20",
+  "payload_sha256": "d2ac73f167b9d8bfb84f2652d848fcbd6db31764c1cd78682da17ffe2a772915",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 17.000286599999527
+}

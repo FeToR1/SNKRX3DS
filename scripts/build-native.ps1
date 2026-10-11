@@ -1,4 +1,4 @@
-param([switch]$SkipConfigure)
+param([switch]$SkipConfigure, [ValidateSet('Lua51','LuaJIT')][string]$Lua = 'Lua51')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourceDir = Join-Path $projectRoot '.tools\lovepotion-src'
@@ -16,19 +16,44 @@ if ($LASTEXITCODE -ne 0) { throw 'Renderer patch failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Point-transform patch failed.' }
 & python (Join-Path $PSScriptRoot 'patch-transform-stack.py')
 if ($LASTEXITCODE -ne 0) { throw 'Transform-stack patch failed.' }
+& python (Join-Path $PSScriptRoot 'patch-perf5-probes.py')
+if ($LASTEXITCODE -ne 0) { throw 'Diagnostic probe patch failed.' }
+foreach ($patch in @('patch-box2d-probe.py','patch-body-health.py','patch-triangle-batch.py','patch-command-ownership.py','patch-luajit-cmake.py','patch-frame-start.py','patch-frame-pacing.py')) {
+    & python (Join-Path $PSScriptRoot $patch)
+    if ($LASTEXITCODE -ne 0) { throw "Runtime patch failed: $patch" }
+}
 $unixRoot = '/' + $projectRoot.Substring(0,1).ToLowerInvariant() + $projectRoot.Substring(2).Replace('\','/')
 if ($unixRoot.Contains("'")) { throw 'Apostrophes in the project path are unsupported by this build wrapper.' }
 $bash = 'C:\devkitPro\msys2\usr\bin\bash.exe'
-if (-not $SkipConfigure) {
-    & $bash -lc ("/opt/devkitpro/portlibs/3ds/bin/arm-none-eabi-cmake -S '$unixRoot/.tools/lovepotion-src' -B '$unixRoot/.tools/lovepotion-build' -DCMAKE_BUILD_TYPE=Release")
-    if ($LASTEXITCODE -ne 0) { throw 'Runtime configuration failed. See docs/final-report.md for required portlibs.' }
+$buildName = if ($Lua -eq 'LuaJIT') { 'lovepotion-luajit-build' } else { 'lovepotion-build' }
+$luaOptions = '-DSNKRX_LUAJIT_LIBRARY= -DSNKRX_LUAJIT_INCLUDE='
+if ($Lua -eq 'LuaJIT') {
+    if (-not (Test-Path -LiteralPath (Join-Path $projectRoot '.tools\luajit-build.json'))) {
+        & (Join-Path $PSScriptRoot 'build-luajit.ps1')
+    }
+    $luaOptions = "-DSNKRX_LUAJIT_LIBRARY='$unixRoot/.tools/luajit-src/src/libluajit.a' -DSNKRX_LUAJIT_INCLUDE='$unixRoot/.tools/luajit-src/src'"
 }
-& $bash -lc ("cmake --build '$unixRoot/.tools/lovepotion-build' -j 4")
-if ($LASTEXITCODE -ne 0) { throw 'Native runtime build failed.' }
-$binary = Join-Path $projectRoot '.tools\lovepotion-build\lovepotion.3dsx'
+if (-not $SkipConfigure) {
+    $ErrorActionPreference = 'Continue'
+    & $bash -lc ("/opt/devkitpro/portlibs/3ds/bin/arm-none-eabi-cmake -S '$unixRoot/.tools/lovepotion-src' -B '$unixRoot/.tools/$buildName' -DCMAKE_BUILD_TYPE=Release $luaOptions")
+    $configureExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($configureExit -ne 0) { throw 'Runtime configuration failed. See docs/final-report.md for required portlibs.' }
+}
+$ErrorActionPreference = 'Continue' # Compiler warnings are not failures; enforce the exit code.
+& $bash -lc ("cmake --build '$unixRoot/.tools/$buildName' -j 4")
+$compileExit = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($compileExit -ne 0) { throw 'Native runtime build failed.' }
+$binary = Join-Path $projectRoot ".tools\$buildName\lovepotion.3dsx"
+$sourceHashes = @{}
+foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $projectRoot 'native') -File)) {
+    $sourceHashes[$file.Name] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+}
 @{runtime_commit=$commit; https_commit='e1b77046dd3cf1a9f61ddeb63cb39d47c844c089';
+  lua=$Lua; native_sources=$sourceHashes;
   binary_sha256=(Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash;
   native_sha256=(Get-FileHash -LiteralPath (Join-Path $projectRoot 'native\snkrx_native.cpp') -Algorithm SHA256).Hash;
   compiler='devkitARM; Release; native -O3 -ffp-contract=off'} |
-    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $projectRoot '.tools\native-build.json') -Encoding UTF8
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $projectRoot ".tools\native-$Lua-build.json") -Encoding UTF8
 Write-Output "Built native runtime: $binary"

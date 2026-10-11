@@ -1,0 +1,20 @@
+{
+  "case": "one-no-gpu-commands-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "graphics",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 1200,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "runtime_sha256": "92ccc3189faf592bf17df137926d17eba1af2a9bb74b94127c412157b56a3924",
+  "payload_sha256": "76f68f6670a58795263feddf9fa449529d592791128b3951ba1323d80f052e54",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 8.351498900010483
+}

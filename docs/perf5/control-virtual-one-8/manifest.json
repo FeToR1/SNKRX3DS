@@ -1,0 +1,23 @@
+{
+  "case": "control-virtual-one-8",
+  "runtime": "current",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": true,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 1200,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "probe": true,
+  "virtual_clock": true,
+  "runtime_path": null,
+  "runtime_sha256": "929b0090da1ec632b2ae95e4b4d6a8d4ec853b11ff4b1325139ea675a3c07e20",
+  "payload_sha256": "ee131f92f1e29fcbaa1d3e6a58de3b123d25a76aa2c2650adbb5668a1c8ac45b",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 8.447220500005642
+}

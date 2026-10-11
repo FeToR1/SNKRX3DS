@@ -1,0 +1,11 @@
+{
+  "lua": "stock",
+  "source_commit": null,
+  "jit": false,
+  "ffi": false,
+  "system_allocator": true,
+  "library_sha256": "f5a0416e45db7add74458eefe8bad9718621d4bb5b7d354bd809a6cba99cce67",
+  "runtime_sha256": "5bf3cab364bd8a88f730ab1b6bc1fbe9280a62b72c8e8c86f425ac651ded4f0a",
+  "box2d": ".tools\\box2d-profile-build\\bin\\libbox2d.a",
+  "note": "Same compiled backend objects; Lua API header/layout compatibility still requires runtime tests. Experimental hash PRNG seed configuration."
+}

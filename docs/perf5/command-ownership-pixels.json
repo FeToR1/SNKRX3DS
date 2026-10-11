@@ -1,0 +1,10 @@
+{
+  "top": {
+    "same": true,
+    "sha256": "6ccde8a6ca348aee0c51d73fd6cf71edd638789e89933373d7bbb214024432c6"
+  },
+  "bottom": {
+    "same": true,
+    "sha256": "f0f4ec8ede73ae35e26a647d5f437c9e6ff0466fd2cfcfe63b4d55f1ef9000eb"
+  }
+}

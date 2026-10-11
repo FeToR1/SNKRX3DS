@@ -1,0 +1,20 @@
+{
+  "case": "official-game-lua-8",
+  "runtime": "official",
+  "game": ".tools\\perf4-control\\snkrx3ds-game.love",
+  "native": false,
+  "mode": "empty",
+  "isolate": "none",
+  "policy": "one",
+  "no_sleep": false,
+  "enemies": 8,
+  "steps": 240,
+  "frames": 1200,
+  "primitives": 0,
+  "profile": "none",
+  "interval": 5000,
+  "runtime_sha256": "2ea6697a73e379d7ff7bdfa45bd82b04416a904d73f73f7c1f62b72f743e335c",
+  "payload_sha256": "3e4c8c40e58e17c4a6dfaec5dea7b8dff8a34ede8a02686d064a829b20bea255",
+  "settings_sha256": "a5290cf74980ef29de70d4fbf48b05dc046ced4fc63d231c2dfbc23d11009df0",
+  "host_poll_seconds": 17.19218430001638
+}
