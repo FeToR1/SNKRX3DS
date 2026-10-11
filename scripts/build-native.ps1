@@ -1,4 +1,4 @@
-param([switch]$SkipConfigure, [ValidateSet('Lua51','LuaJIT')][string]$Lua = 'Lua51', [switch]$Prototypes)
+param([switch]$SkipConfigure, [ValidateSet('Lua51','LuaJIT')][string]$Lua = 'LuaJIT', [switch]$Prototypes)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourceDir = Join-Path $projectRoot '.tools\lovepotion-src'

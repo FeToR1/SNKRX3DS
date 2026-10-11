@@ -22,6 +22,7 @@ local function report(stage)
     'fps=' .. tostring(love.timer.getFPS()),
     'state=' .. tostring(main and main.current and main.current.name),
     'audio=disabled', 'postprocessing=disabled',
+    'vm=' .. tostring(jit and jit.version or _VERSION),
     'initial-player=' .. tostring(initialPlayerX) .. ',' .. tostring(initialPlayerY),
     'player=' .. tostring(main and main.current and main.current.player and main.current.player.x) .. ',' ..
       tostring(main and main.current and main.current.player and main.current.player.y), failure or ''}
@@ -36,7 +37,7 @@ end
 function love.load()
   if love.graphics.set3D then love.graphics.set3D(false) end
   statusFont = love.graphics.newFont(12)
-  statusTitle = retainedStatus('SNKRX: ORIGINAL / PERF 4')
+  statusTitle = retainedStatus('SNKRX: ORIGINAL / PERF 5')
   statusControls = retainedStatus('Audio / effects disabled\nD-pad: turn; SELECT: exit\nTouch: pointer; A: click\nSTART: new run')
   report('loading')
   guarded(function()
@@ -46,6 +47,11 @@ function love.load()
     love.run = runtimeRun
     report('modules-loaded')
     compat.afterModules()
+    if require('port_config').native then
+      -- The patched stock runtime waits before timer.step. All elapsed time
+      -- still reaches the fixed-step accumulator, including graphics waits.
+      love._snkrxEarlyFrame = require('snkrx_native').begin_frame
+    end
     system.load_state()
     gw, gh, sx, sy, ww, wh = 480, 270, 5/6, 5/6, 400, 225
     fixed_dt, refresh_rate, frame, time, msaa = 1/60, 60, 0, 0, 0

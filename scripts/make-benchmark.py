@@ -41,6 +41,8 @@ with ZipFile(args.game or root / 'dist/snkrx3ds-game.love') as source, ZipFile(o
     if 'metrics.lua' not in source.namelist():
         target.writestr('metrics.lua', (root / 'port/metrics.lua').read_bytes())
     scenario_file = {'stress': 'azahar-benchmark.lua', 'integration': 'azahar-integration.lua', 'native': 'azahar-native.lua', 'render': 'azahar-render.lua'}[args.scenario]
+    if args.scenario=='integration' and b"ui = 'Legacy'" in source.read('port_config.lua'):
+        scenario_file='azahar-integration-legacy.lua'
     benchmark = (root / 'tests' / scenario_file).read_bytes()
     benchmark = benchmark.replace(b'enemyTarget = 8, sampleFrames = 120',
                                   f'enemyTarget = {args.enemies}, sampleFrames = {args.frames}'.encode())

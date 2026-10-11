@@ -2,8 +2,15 @@
 from pathlib import Path
 from zipfile import ZipFile
 import hashlib
+import argparse
 root = Path(__file__).resolve().parent.parent
-runtime = (root / '.tools/lovepotion-build/lovepotion.3dsx').read_bytes()
+p=argparse.ArgumentParser()
+p.add_argument('--runtime',type=Path,default=root/'.tools/lovepotion-luajit-build/lovepotion.3dsx')
+p.add_argument('--new',default='snkrx3ds-game')
+p.add_argument('--legacy',default='snkrx3ds-game-legacy')
+p.add_argument('--native-math',choices=('lua','native'),default='lua')
+a=p.parse_args()
+runtime = a.runtime.read_bytes()
 def check(name, ui):
     binary = root / f'dist/{name}.3dsx'
     assert binary.read_bytes().startswith(runtime), 'Unexpected hardware runtime prefix'
@@ -12,8 +19,11 @@ def check(name, ui):
         for entry in game.namelist():
             assert game.read(entry) == emulator.read(entry) == archive.read(entry), entry
         assert game.read('snkrx.lua') == (root / 'upstream/SNKRX/main.lua').read_bytes()
-        assert game.read('port_config.lua').decode().strip() == f"return {{ui = '{ui}', native = true}}"
-        assert 'benchmark.lua' not in game.namelist()
+        math_value='true' if a.native_math=='native' else 'false'
+        assert game.read('port_config.lua').decode().strip() == f"return {{ui = '{ui}', native = true, native_math = {math_value}}}"
+        assert not {'benchmark.lua','diagnostic.lua','particle_prototype.lua','separation_prototype.lua'}.intersection(game.namelist())
+        assert b'particle_step' not in runtime and b'cloud_create' not in runtime, 'Diagnostic prototypes leaked into production'
+        assert game.read('LuaJIT-COPYRIGHT') == (root/'.tools/luajit-src/COPYRIGHT').read_bytes()
         assert b'Random(327)' not in game.read('main.lua') and b'SNKRX_BENCHMARK = true' not in game.read('main.lua')
         changes, untouched = [], 0
         for path in (root / 'upstream/SNKRX').rglob('*.lua'):
@@ -27,9 +37,9 @@ def check(name, ui):
         assert sd.read(sd.namelist()[0]) == binary.read_bytes()
     print(f'PASS: {name}: {untouched} unchanged upstream Lua modules, four expected patches; production archive parity and SD ZIP')
     print(f'{binary.stat().st_size} bytes; SHA256 {hashlib.sha256(binary.read_bytes()).hexdigest()}')
-check('snkrx3ds-game', 'New')
-check('snkrx3ds-game-legacy', 'Legacy')
-with ZipFile(root / 'dist/snkrx3ds-game.love') as new, ZipFile(root / 'dist/snkrx3ds-game-legacy.love') as legacy:
+check(a.new, 'New')
+check(a.legacy, 'Legacy')
+with ZipFile(root / f'dist/{a.new}.love') as new, ZipFile(root / f'dist/{a.legacy}.love') as legacy:
     assert new.namelist() == legacy.namelist()
     for entry in new.namelist():
         if entry != 'port_config.lua': assert new.read(entry) == legacy.read(entry), entry

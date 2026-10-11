@@ -13,9 +13,14 @@ from pathlib import Path
 import shutil
 import subprocess
 import time
+import argparse
 from zipfile import ZipFile
 
 root = Path(__file__).resolve().parent.parent
+p=argparse.ArgumentParser()
+p.add_argument('--artifact',type=Path,default=root/'dist/snkrx3ds-game-azahar.3dsx')
+p.add_argument('--output',type=Path,default=root/'docs/test-results/production-smoke.txt')
+a=p.parse_args()
 pid_file = root / '.tools/benchmark-test.pid'
 if pid_file.exists():
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -23,17 +28,20 @@ if pid_file.exists():
     kernel.OpenProcess.restype = wintypes.HANDLE
     kernel.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.QueryFullProcessImageNameW.argtypes=[wintypes.HANDLE,wintypes.DWORD,wintypes.LPWSTR,ctypes.POINTER(wintypes.DWORD)]
     handle = kernel.OpenProcess(0x1000, False, int(pid_file.read_text()))
     if handle:
         code = wintypes.DWORD()
         kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        exe=ctypes.create_unicode_buffer(32768); size=wintypes.DWORD(len(exe))
+        known=kernel.QueryFullProcessImageNameW(handle,0,exe,ctypes.byref(size))
         kernel.CloseHandle(handle)
-        assert code.value != 259, 'Wait for the benchmark before checking production'
+        assert not(code.value==259 and known and Path(exe.value).name.lower()=='azahar.exe'), 'Wait for the benchmark before checking production'
 
 sd = Path(os.environ['APPDATA']) / 'Azahar/sdmc'
 save = sd / 'save/snkrx3ds-original'
 config = sd.parent / 'config/qt-config.ini'
-artifact = root / 'dist/snkrx3ds-game-azahar.3dsx'
+artifact = a.artifact
 with ZipFile(artifact) as archive:
     assert 'benchmark.lua' not in archive.namelist()
     assert b'Random(327)' not in archive.read('main.lua')
@@ -69,7 +77,7 @@ try:
             assert not report.startswith('failed'), report
     assert report.startswith('drawing'), report
     assert all(value in report for value in ('ready=true', 'top=true', 'bottom=true', 'state=mainmenu')), report
-    output = root / 'docs/test-results/production-smoke.txt'
+    output = a.output
     output.write_text(
         'PASS: ordinary unchanged production archive reached main menu and drew both screens; '
         'emulator stayed alive for 30 seconds. No benchmark, fixed seed, protected HP, or profiler.\n'

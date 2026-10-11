@@ -1,5 +1,6 @@
 param([switch]$Azahar, [switch]$Original, [ValidateSet('Legacy', 'New')][string]$UI = 'New',
-    [switch]$Native, [string]$CustomRuntime, [ValidatePattern('^[a-z0-9_-]+$')][string]$OutputName)
+    [switch]$Native, [string]$CustomRuntime, [ValidatePattern('^[a-z0-9_-]+$')][string]$OutputName,
+    [ValidateSet('Auto','Lua','Native')][string]$NativeMath = 'Auto')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -32,13 +33,15 @@ try {
     [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $runtimePath, $true)
 } finally { $archive.Dispose() }
 
-if ($Native -and -not $CustomRuntime) { $CustomRuntime = Join-Path $projectRoot '.tools\lovepotion-build\lovepotion.3dsx' }
+if ($Native -and -not $CustomRuntime) { $CustomRuntime = Join-Path $projectRoot '.tools\lovepotion-luajit-build\lovepotion.3dsx' }
 if ($CustomRuntime) {
     $runtimePath = (Resolve-Path -LiteralPath $CustomRuntime).Path
     if ($Native -and -not [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('snkrx_native')) {
         throw 'The selected runtime does not contain the optional SNKRX native module.'
     }
 }
+$usesLuaJIT = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($runtimePath)).Contains('LuaJIT')
+$useNativeMath = $NativeMath -eq 'Native' -or ($NativeMath -eq 'Auto' -and -not $usesLuaJIT)
 
 if ($Azahar) {
     $patchedPath = Join-Path $runtimeDir ($targetName + '-runtime-azahar.3dsx')
@@ -62,7 +65,8 @@ try {
         $config = $game.CreateEntry('port_config.lua')
         $configWriter = New-Object System.IO.StreamWriter($config.Open(), (New-Object System.Text.UTF8Encoding($false)))
         $nativeValue = if ($Native) { 'true' } else { 'false' }
-        try { $configWriter.Write("return {ui = '$UI', native = $nativeValue}`n") } finally { $configWriter.Dispose() }
+        $mathValue = if ($useNativeMath) { 'true' } else { 'false' }
+        try { $configWriter.Write("return {ui = '$UI', native = $nativeValue, native_math = $mathValue}`n") } finally { $configWriter.Dispose() }
         $upstreamPath = Join-Path $projectRoot 'upstream\SNKRX'
         foreach ($source in (Get-ChildItem -LiteralPath $upstreamPath -Recurse -File -Filter '*.lua')) {
             $relative = $source.FullName.Substring($upstreamPath.Length + 1).Replace('\', '/')
@@ -147,6 +151,11 @@ try {
     [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
         $game, (Join-Path $projectRoot 'docs\lovepotion-license.md'), 'lovepotion-license.md',
         [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    if ($usesLuaJIT) {
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $game, (Join-Path $projectRoot '.tools\luajit-src\COPYRIGHT'), 'LuaJIT-COPYRIGHT',
+            [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
 } finally { $game.Dispose() }
 
 # Official manual-fusing format: runtime binary followed by a .love ZIP.
