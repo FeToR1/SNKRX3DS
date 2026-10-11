@@ -6,6 +6,8 @@ local host = ok and native.host_time or function() return 0 end
 local rows, totalSteps, debt = {}, 0, 0
 local update, draw
 local simulationClock=0
+local timeProfile
+local function phase(name) if timeProfile then timeProfile.phase=name end end
 local function simulate()
   simulationClock=simulationClock+1/60
   update(1/60)
@@ -77,9 +79,11 @@ local function setup()
     love.graphics.set3D(false)
     D.font=love.graphics.newFont(12)
     if love.graphics.newTextBatch then D.text=love.graphics.newTextBatch(D.font,'SNKRX') end
+    if D.mode=='sprites' then D.image=love.graphics.newImage('diagnostic_texture.t3x') end
   end
 end
 local function graphicsFrame()
+  phase('draw')
   local begun=guest()
   local screens=D.mode=='one-screen' and {'top'} or love.graphics.getScreens()
   for _, screen in ipairs(screens) do
@@ -101,16 +105,23 @@ local function graphicsFrame()
       love.graphics.setColor(.2,.8,.6,1)
       for i=1,D.primitives do
         local x,y=((i-1)%25)*15,(math.floor((i-1)/25)%15)*15
-        if D.mode=='text' then
+        if D.mode=='sprites' then
+          love.graphics.draw(D.image,x,y,0,8/D.image:getWidth(),8/D.image:getHeight())
+        elseif D.mode=='particles' then
+          love.graphics.push(); love.graphics.translate(x+4,y+2); love.graphics.rotate(i/7+#rows/120)
+          love.graphics.rectangle('fill',-4,-2,8,4); love.graphics.pop()
+        elseif D.mode=='text' then
           if D.text then love.graphics.draw(D.text,x,y) else love.graphics.print('SNKRX',x,y) end
         else love.graphics.rectangle('fill',x,y,8,8) end
       end
     end
   end
+  phase('present')
   local before=guest(); love.graphics.present()
   return before-begun,guest()-before
 end
 local function export()
+  if timeProfile then timeProfile.export() end
   if D.scopes then require('scope_prototype').export() end
   if D.profile~='none' then
     local profile=native.profile_finish()
@@ -149,9 +160,11 @@ function love.run()
   local previousG,previousH=guest(),host() or 0
   if D.probe then assert(native.probe); native.probe(true) end
   if D.profile~='none' then assert(native.profile_begin,'Diagnostic runtime required'); native.profile_begin(D.profile,D.interval) end
+  if D.timeProfile then timeProfile=require('time_prototype'); timeProfile.start(guest) end
   local previousEnd=previousG
   return function()
-    if D.earlyFrame then native.begin_frame() end
+    phase('wait')
+    if D.earlyFrame and native.begin_frame then native.begin_frame() end
     local current=guest()
     local dt=current-previousEnd; previousEnd=current
     local n=0
@@ -159,6 +172,7 @@ function love.run()
     if D.game and D.isolate~='static' and D.isolate~='updates' then n=math.min(n,D.steps-totalSteps) else n=0 end
     D.physicsTime=0
     local t=guest()
+    phase('update')
     if D.game then
       for i=1,n do maintain(); simulate() end
       totalSteps=totalSteps+n
@@ -166,7 +180,9 @@ function love.run()
     end
     local updateTime=guest()-t
     local drawTime,presentTime=graphicsFrame()
+    phase('sleep')
     if D.sleep then love.timer.sleep(.001) end
+    phase('housekeeping')
     local enemies,objects=D.game and counted() or 0,0
     if D.game then enemies,objects=counted() end
     local endedG,endedH=guest(),host() or 0

@@ -5,6 +5,7 @@ from ctypes import wintypes
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import time
@@ -15,7 +16,7 @@ p.add_argument('case')
 p.add_argument('--runtime',choices=('official','control','current'),default='current')
 p.add_argument('--game',type=Path)
 p.add_argument('--native',action='store_true')
-p.add_argument('--mode',choices=('empty','one-screen','shapes','text'),default='empty')
+p.add_argument('--mode',choices=('empty','one-screen','shapes','text','sprites','particles'),default='empty')
 p.add_argument('--isolate',choices=('none','static','updates','graphics','physics','effects','timers','steering'),default='none')
 p.add_argument('--policy',choices=('one','real'),default='one')
 p.add_argument('--no-sleep',action='store_true')
@@ -33,6 +34,7 @@ p.add_argument('--particle-values',action='store_true')
 p.add_argument('--dense-separation',action='store_true')
 p.add_argument('--verify-dense',action='store_true')
 p.add_argument('--scopes',action='store_true')
+p.add_argument('--time-profile',action='store_true')
 p.add_argument('--grid-threshold',type=int,default=40)
 p.add_argument('--reuse-grid',action='store_true')
 p.add_argument('--finite-steering',action='store_true')
@@ -78,6 +80,7 @@ config=config.replace('return {','return {particleValues='+str(a.particle_values
 config=config.replace('return {','return {denseSeparation='+str(a.dense_separation).lower()+',',1)
 config=config.replace('return {','return {verifyDense='+str(a.verify_dense).lower()+',',1)
 config=config.replace('return {','return {scopes='+str(a.scopes).lower()+',',1)
+config=config.replace('return {','return {timeProfile='+str(a.time_profile).lower()+',',1)
 overrides={}
 with ZipFile(payload,'w',ZIP_DEFLATED) as z:
     def write(name,data):
@@ -90,7 +93,7 @@ with ZipFile(payload,'w',ZIP_DEFLATED) as z:
                 if name=='conf.lua': data=data.replace(b'snkrx3ds-original',b'snkrx3ds-perf5')
                 if name=='main.lua': data=b'SNKRX_BENCHMARK=true\n'+data.replace(b'Random()',b'Random(327)')+b"\nrequire('diagnostic')\n"
                 if name=='port_config.lua': data=data.replace(b'native = true',b'native = '+str(a.native).lower().encode())
-                if name=='port_config.lua' and a.lua_math:
+                if name=='port_config.lua' and a.lua_math and b'native_math' not in data:
                     data=data.replace(b'native = true',b'native = true, native_math = false')
                 if name=='enemy_grid.lua':
                     if a.reuse_grid: data=(root/'diagnostics/enemy_grid_reuse.lua').read_bytes()
@@ -107,19 +110,23 @@ with ZipFile(payload,'w',ZIP_DEFLATED) as z:
     write('particle_prototype.lua',(root/'diagnostics/particles.lua').read_bytes())
     write('separation_prototype.lua',(root/'diagnostics/separation.lua').read_bytes())
     write('scope_prototype.lua',(root/'diagnostics/scopes.lua').read_bytes())
+    write('time_prototype.lua',(root/'diagnostics/time_profile.lua').read_bytes())
+    if not a.game and a.mode=='sprites': write('diagnostic_texture.t3x',(root/'.tools/game-textures/icon.t3x').read_bytes())
     write('diagnostic_config.lua',config)
 artifact=sd/'snkrx3ds-perf5.3dsx'
 artifact.write_bytes(patched.read_bytes()+payload.read_bytes())
 (dest/'harness.lua').write_bytes((root/'diagnostics/loop.lua').read_bytes())
 (dest/'diagnostic_config.lua').write_text(config)
 for name,data in overrides.items(): (dest/name).write_bytes(data)
-for name in ('particles.lua','separation.lua','scopes.lua'):
+for name in ('particles.lua','separation.lua','scopes.lua','time_profile.lua'):
     (dest/name).write_bytes((root/'diagnostics'/name).read_bytes())
 status=save/'diagnostic.txt'
 status.write_text('starting\n')
 startup=subprocess.STARTUPINFO(); startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW; startup.wShowWindow=0
 config_path=sd.parent/'config/qt-config.ini'
 settings=config_path.read_bytes()
+for key,value in [('cpu_clock_percentage','100'),('frame_limit','100'),('resolution_factor','1'),('is_new_3ds','true')]:
+    assert re.search(r'^'+key+'='+value+r'\r?$',settings.decode(),re.M), 'Unexpected emulator setting: '+key
 manifest=vars(a).copy(); manifest['game']=str(a.game) if a.game else None
 manifest['runtime_path']=str(a.runtime_path) if a.runtime_path else None
 manifest.update(runtime_sha256=hashlib.sha256(runtime.read_bytes()).hexdigest(),payload_sha256=hashlib.sha256(payload.read_bytes()).hexdigest(),settings_sha256=hashlib.sha256(settings).hexdigest())
@@ -146,6 +153,8 @@ try:
             if a.dense_separation:
                 (dest/'dense-correctness.txt').write_bytes((save/'dense-correctness.txt').read_bytes())
             if a.scopes: (dest/'scopes.csv').write_bytes((save/'scopes.csv').read_bytes())
+            if a.time_profile:
+                for name in ('time-profile.csv','time-profile.txt'): (dest/name).write_bytes((save/name).read_bytes())
             if a.profile!='none':
                 for name in ('call-profile.csv','call-edges.csv','profile-overhead.txt'):
                     (dest/name).write_bytes((save/name).read_bytes())

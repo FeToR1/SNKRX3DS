@@ -1,4 +1,4 @@
-param()
+param([switch]$Profiler)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourceDir = Join-Path $projectRoot '.tools\luajit-src'
@@ -24,6 +24,15 @@ if (-not (Test-Path -LiteralPath $hostCompiler)) {
 }
 & python (Join-Path $PSScriptRoot 'patch-luajit-ctr.py')
 if ($LASTEXITCODE -ne 0) { throw 'LuaJIT CTR patch failed.' }
+& python (Join-Path $PSScriptRoot 'patch-luajit-profiler.py')
+if ($LASTEXITCODE -ne 0) { throw 'LuaJIT profiler patch failed.' }
+$libraryPath=Join-Path $sourceDir 'src\libluajit.a'
+$releaseBackup=Join-Path $projectRoot '.tools\luajit-profiler-release-backup.a'
+if ($Profiler) {
+    $releaseHash=(Get-FileHash -LiteralPath $libraryPath -Algorithm SHA256).Hash
+    Copy-Item -LiteralPath $libraryPath -Destination $releaseBackup
+}
+$profileFlags=if ($Profiler) { ' -DSNKRX_CTR_PROFILE=1' } else { '' }
 $unixRoot = '/' + $projectRoot.Substring(0,1).ToLowerInvariant() + $projectRoot.Substring(2).Replace('\','/')
 if ($unixRoot.Contains("'")) { throw 'Apostrophes in the project path are unsupported by this wrapper.' }
 # -B rebuilds generated files with the current flags; do not retain the prototype's fixed hash seed.
@@ -31,13 +40,22 @@ $command = "cd '$unixRoot/.tools/luajit-src/src' && make -B -j4 libluajit.a " +
     "HOST_CC='$unixRoot/.tools/mingw32-host/mingw32/bin/gcc.exe' " +
     "CROSS=/opt/devkitpro/devkitARM/bin/arm-none-eabi- TARGET_SYS=Other " +
     "TARGET_CFLAGS='-O3 -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -I/opt/devkitpro/libctru/include -D__3DS__' " +
-    "XCFLAGS='-DLUAJIT_USE_SYSMALLOC -DLUAJIT_DISABLE_JIT -DLUAJIT_DISABLE_FFI'"
+    "XCFLAGS='-DLUAJIT_USE_SYSMALLOC -DLUAJIT_DISABLE_JIT -DLUAJIT_DISABLE_FFI$profileFlags'"
+try {
 $ErrorActionPreference = 'Continue' # Windows PowerShell treats compiler warnings on stderr as errors.
 & 'C:\devkitPro\msys2\usr\bin\bash.exe' -lc $command
 $compileExit = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 if ($compileExit -ne 0) { throw 'Interpreter-only LuaJIT build failed.' }
-@{source_commit=$commit; jit=$false; ffi=$false; system_allocator=$true; hash_seed='CTR PS_GenerateRandomBytes';
-  library_sha256=(Get-FileHash -LiteralPath (Join-Path $sourceDir 'src\libluajit.a')).Hash;
+$metadataName=if ($Profiler) { 'luajit-profiler-build.json' } else { 'luajit-build.json' }
+if ($Profiler) { Copy-Item -LiteralPath $libraryPath -Destination (Join-Path $projectRoot '.tools\libluajit-profiler.a') }
+@{source_commit=$commit; jit=$false; ffi=$false; profiler=[bool]$Profiler; system_allocator=$true; hash_seed='CTR PS_GenerateRandomBytes';
+  library_sha256=(Get-FileHash -LiteralPath $libraryPath).Hash;
   host_archive_sha256=(Get-FileHash -LiteralPath $archive).Hash; compiler='devkitARM 16.1.0; ARMv6k hard float -O3'} |
-    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $projectRoot '.tools\luajit-build.json') -Encoding UTF8
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $projectRoot ".tools\$metadataName") -Encoding UTF8
+} finally {
+    if ($Profiler) {
+        Copy-Item -LiteralPath $releaseBackup -Destination $libraryPath
+        if ((Get-FileHash -LiteralPath $libraryPath).Hash -ne $releaseHash) { throw 'Release LuaJIT library restore failed.' }
+    }
+}

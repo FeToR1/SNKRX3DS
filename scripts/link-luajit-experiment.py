@@ -16,6 +16,7 @@ p.add_argument('--output', default='perf5-luajit')
 p.add_argument('--build', type=Path, default=Path('.tools/lovepotion-build'))
 p.add_argument('--keep-lua', action='store_true')
 p.add_argument('--timer-object', type=Path)
+p.add_argument('--lua-library',type=Path)
 a=p.parse_args()
 root=Path(__file__).resolve().parent.parent
 unix='/' + root.drive[0].lower() + root.as_posix()[2:]
@@ -25,6 +26,12 @@ buildunix='/' + build.drive[0].lower() + build.as_posix()[2:]
 library=root/'.tools/luajit-src/src/libluajit.a'
 if a.lua=='luajit': assert library.exists()
 command=(build/'CMakeFiles/lovepotion.dir/link.txt').read_text()
+if a.lua_library:
+    assert a.keep_lua and a.lua=='luajit'
+    old=unix+'/.tools/luajit-src/src/libluajit.a'
+    assert command.count(old)==1
+    library=a.lua_library.resolve(); libunix='/' + library.drive[0].lower() + library.as_posix()[2:]
+    command=command.replace(old,libunix)
 if not a.keep_lua: assert command.count('/opt/devkitpro/portlibs/3ds/lib/liblua5.1.a')==1
 if a.lua=='luajit' and not a.keep_lua:
     command=command.replace('/opt/devkitpro/portlibs/3ds/lib/liblua5.1.a',shlex.quote(unix+'/.tools/luajit-src/src/libluajit.a'))
@@ -51,6 +58,8 @@ metadata={'lua':a.lua, 'source_commit':commit if a.lua=='luajit' else None,'jit'
           'library_sha256':hashlib.sha256(library.read_bytes()).hexdigest(),
           'runtime_sha256':hashlib.sha256((root/'.tools'/ (a.output+'.3dsx')).read_bytes()).hexdigest(),
           'box2d':str(a.box2d) if a.box2d else '3ds portlibs 2.4.1',
-          'note':'Same compiled backend objects; Lua API header/layout compatibility still requires runtime tests. Experimental hash PRNG seed configuration.'}
+          'timer_object':str(a.timer_object) if a.timer_object else None,
+          'hash_seed':'CTR PS_GenerateRandomBytes' if a.keep_lua else 'exploratory; see initial prototype build',
+          'note':'Same compiled backend objects; matched public headers when --keep-lua uses the full LuaJIT build. Diagnostic library overrides require their own tests.'}
 (root/'docs/perf5'/ (a.output+'-build.json')).write_text(json.dumps(metadata,indent=2)+'\n')
 print('Linked experimental runtime '+a.output)
