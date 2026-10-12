@@ -1,6 +1,0 @@
-complete
-mode=empty
-policy=one
-isolate=physics
-steps=240
-lua=Lua 5.1

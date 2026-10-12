@@ -66,7 +66,7 @@ if ($Azahar) {
 if (Test-Path -LiteralPath $gamePath) { Remove-Item -LiteralPath $gamePath }
 $game = [System.IO.Compression.ZipFile]::Open($gamePath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
-    $sourceFolder = if ($Original) { 'port' } else { 'prototype' }
+    $sourceFolder = if ($Original) { 'port' } else { 'experiments\lua' }
     $files = if ($Original) { @('conf.lua', 'main.lua', 'compat.lua', 'profile.lua', 'metrics.lua', 'ui.lua', 'design.lua', 'audio.lua', 'native_bridge.lua', 'optimizations.lua', 'stat_curves.lua', 'enemy_grid.lua','perf6.lua') } else { @('conf.lua', 'main.lua', 'scene.lua') }
     foreach ($fileName in $files) {
         $sourcePath = Join-Path $projectRoot ($sourceFolder + '\' + $fileName)

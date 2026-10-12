@@ -11,7 +11,7 @@
             ],
             "intelliSenseMode": "windows-gcc-arm",
             "includePath": [
-                "${workspaceFolder}/source",
+                "${workspaceFolder}/experiments/bootstrap/source",
                 "C:/devkitPro/libctru/include"
             ],
             "defines": ["__3DS__"],

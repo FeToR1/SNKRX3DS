@@ -1,6 +1,0 @@
-complete
-mode=empty
-policy=real
-isolate=none
-steps=600
-lua=Lua 5.1

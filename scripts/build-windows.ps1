@@ -24,7 +24,7 @@ try {
             $game, $source.FullName, $relative, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
     [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-        $game, (Join-Path $projectRoot 'desktop\main.lua'), 'main.lua',
+        $game, (Join-Path $projectRoot 'experiments\desktop\main.lua'), 'main.lua',
         [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
 } finally { $game.Dispose() }
 
@@ -43,7 +43,7 @@ foreach ($library in (Get-ChildItem -LiteralPath $runtimePath -File -Filter '*.d
 }
 Copy-Item -LiteralPath (Join-Path $runtimePath 'license.txt') -Destination (Join-Path $outputDir 'LOVE-license.txt') -Force
 Copy-Item -LiteralPath (Join-Path $upstreamPath 'LICENSE') -Destination (Join-Path $outputDir 'SNKRX-LICENSE.txt') -Force
-Copy-Item -LiteralPath (Join-Path $projectRoot 'desktop\README.txt') -Destination $outputDir -Force
+Copy-Item -LiteralPath (Join-Path $projectRoot 'experiments\desktop\README.txt') -Destination $outputDir -Force
 Remove-Item -LiteralPath $gamePath
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath }
 [System.IO.Compression.ZipFile]::CreateFromDirectory($outputDir, $zipPath)

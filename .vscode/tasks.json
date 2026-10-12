@@ -2,14 +2,14 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "3DS: build",
+            "label": "3DS: build libctru demo",
             "type": "process",
             "command": "C:/devkitPro/msys2/usr/bin/bash.exe",
             "args": [
                 "-lc",
                 "cd -- \"$(cygpath -u \"$1\")\" && make",
                 "snkrx3ds-build",
-                "${workspaceFolder}"
+                "${workspaceFolder}/experiments/bootstrap"
             ],
             "options": {"cwd": "${workspaceFolder}"},
             "group": "build",
@@ -30,7 +30,7 @@
             "presentation": {"reveal": "always", "panel": "shared"}
         },
         {
-            "label": "3DS: build Lua for Azahar",
+            "label": "3DS: build Lua prototype for Azahar",
             "type": "process",
             "command": "powershell.exe",
             "args": [

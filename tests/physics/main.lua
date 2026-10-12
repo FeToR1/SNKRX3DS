@@ -1,4 +1,4 @@
-package.path = "prototype/?.lua;" .. package.path
+package.path = "experiments/lua/?.lua;" .. package.path
 local Scene = require("scene")
 
 function love.run()

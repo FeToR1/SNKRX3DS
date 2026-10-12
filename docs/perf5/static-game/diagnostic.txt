@@ -1,6 +1,0 @@
-complete
-mode=empty
-policy=one
-isolate=static
-steps=0
-lua=Lua 5.1

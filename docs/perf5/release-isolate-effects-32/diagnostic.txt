@@ -1,8 +1,0 @@
-complete
-mode=empty
-policy=one
-isolate=effects
-steps=240
-lua=Lua 5.1
-vm=LuaJIT 2.1.1788856981
-jit=false

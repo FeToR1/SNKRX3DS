@@ -7,3 +7,18 @@
 /.tools/
 /dist/
 __pycache__/
+
+# Early libctru demo output
+/experiments/bootstrap/build/
+/experiments/bootstrap/snkrx3ds.*
+
+# Generated benchmark payloads and logs
+/docs/perf[56]/**/*.lua
+/docs/perf[56]/**/boot-status.txt
+/docs/perf[56]/**/diagnostic.txt
+/docs/perf[56]/**/frame-metrics.txt
+
+# Local pen.dev source material and exports
+/untitled.pen
+/design/pen-assets/
+/docs/design/pen/
