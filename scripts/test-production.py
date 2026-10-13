@@ -18,7 +18,7 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parent.parent
 p=argparse.ArgumentParser()
-p.add_argument('--artifact',type=Path,default=root/'dist/snkrx3ds-game-azahar.3dsx')
+p.add_argument('--artifact',type=Path,default=root/'dist/release/snkrx3ds-game-azahar.3dsx')
 p.add_argument('--output',type=Path,default=root/'docs/test-results/production-smoke.txt')
 a=p.parse_args()
 pid_file = root / '.tools/benchmark-test.pid'

@@ -41,7 +41,7 @@ p.add_argument('--reuse-grid',action='store_true')
 p.add_argument('--finite-steering',action='store_true')
 p.add_argument('--lua-math',action='store_true',help='Keep native UID, use Lua table math')
 p.add_argument('--runtime-path',type=Path)
-p.add_argument('--output-root',type=Path,default=Path('docs/perf5'))
+p.add_argument('--output-root',type=Path,default=Path('docs/performance/perf-05'))
 a=p.parse_args()
 root=Path(__file__).resolve().parent.parent
 sd=Path(os.environ['APPDATA'])/'Azahar/sdmc'

@@ -16,7 +16,7 @@ p.add_argument('--roster',choices=('classic','colors','projectiles'),default='co
 p.add_argument('--level',type=int,choices=(1,3),default=1)
 p.add_argument('--arena-level',type=int,choices=(1,2,3),default=1)
 p.add_argument('--steps',type=int,default=0)
-p.add_argument('--output-root',type=Path,default=Path('docs/perf5'))
+p.add_argument('--output-root',type=Path,default=Path('docs/performance/perf-05'))
 a=p.parse_args()
 sd=Path(os.environ['APPDATA'])/'Azahar/sdmc'
 settings_path=sd.parent/'config/qt-config.ini'; settings=settings_path.read_bytes()

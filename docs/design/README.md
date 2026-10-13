@@ -1,50 +1,14 @@
-# SNKRX — pen.dev и два экрана 3DS
+# Dual-screen UI design
 
-Локальный документ `untitled.pen` открывается в pen.dev внутри VS Code.
-Рабочий документ, растровые слои в `design/pen-assets/` и экспорты в `docs/design/pen/` хранятся локально.
-Сначала идут четыре исходных референса из `upstream/SNKRX/assets/media`, затем палитра
-и элементы интерфейса, затем шесть пар экранов:
+The top screen is 400×240 and the touch screen is 320×240. The six mockups cover the shop, artifacts, battle, hero inspection, passive selection, and arena clear. The Lua UI and the pen.dev generator share geometry from `port/design.lua`.
 
-1. Магазин: команда и классы сверху; герои, артефакты и покупки снизу.
-2. Артефакты: описание сверху; значки, уровни/XP и продажа снизу.
-3. Арена: бой сверху; волны, команда, HP, восстановления, артефакты и управление снизу.
-4. Долгое касание: описание героя сверху; магазин сохраняет своё состояние снизу.
-5. Выбор пассивного предмета: описание сверху; исходные варианты выбора снизу.
-6. Завершение арены: крупная надпись сверху; состав команды снизу.
-
-Верхние экраны имеют размер 400×240, нижние — 320×240. На холсте они расположены
-один над другим; нижний центрирован относительно верхнего. Обзор, референсы и палитра
-сохраняются в `docs/design/pen/`.
-Отдельные экспорты сохранены в двукратном масштабе; это не разрешение экранов 3DS.
-
-Палитра взята из `shared.lua`, значки — из исходных PNG. Чтобы сохранять настоящий
-PixulBrush и FatPixelFont без подмены шрифта редактором, надписи в макетах представлены
-отдельными растровыми слоями. Их метаданные содержат текст, имя шрифта, размер и цвет.
-Кнопки, значки, надписи и шкалы остаются отдельными слоями. Фрагмент боя в макете —
-иллюстративный кадр исходной игры, а не снимок новой игровой сборки.
-
-Расположение элементов магазина, состава, классов, артефактов и сенсорного управления
-задаёт `port/design.lua`. Его читают и Lua-интерфейс, и генератор слоёв для pen.dev.
-Сборка не переписывает макеты. Изменения игрового оформления находятся в `port/ui.lua`;
-покупки, уровни, эффекты и сохранения продолжают использовать исходные обработчики.
-
-Для обновления конкретного макета при открытом документе:
+Open the local `untitled.pen` in pen.dev. It uses upstream references, icons, and rasterized text in the original fonts. The document, layers in `design/pen-assets/`, and exports in `docs/design/pen/` are local working files.
 
 ```powershell
 python scripts/prepare-pen-design.py shop
 python scripts/pen-client.py execute --args .tools/pen-shop.json
 ```
 
-Другие этапы: `components`, `items`, `battle`, `inspect`, `passives`, `victory`.
-Генератор обновляет существующие слои; пользовательские дополнительные слои сохраняются.
-Для проверки границ и экспорта:
+Other stages are `components`, `items`, `battle`, `inspect`, and `passives`. For a preview export, prepare the `export` stage, run the generated `.tools/pen-export.json`, then run `python scripts/export-pen-previews.py`.
 
-```powershell
-python scripts/prepare-pen-design.py export
-python scripts/pen-client.py execute --args .tools/pen-export.json
-python scripts/export-pen-previews.py
-```
-
-Проверены размеры экранов, границы слоёв, читаемость цветов и отсутствие наложений.
-Интеграционные проверки новой сборки и снимки реальных кадров GPU сохраняются в
-`docs/test-results/pen-*.txt` и `docs/screenshots/`.
+[Azahar screenshots](../screenshots/) · [Integration results](../test-results/)

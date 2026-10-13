@@ -1,91 +1,34 @@
-# Платформенный слой и сборка
+# Developer notes
 
-`upstream/SNKRX/` остаётся закреплённым исходным сабмодулем. Магазин, экономика,
-уровни, эффекты и сохранения используют его обработчики. Порт не редактирует эти
-файлы на месте: проверяемые патчи применяются только при упаковке архива.
+The port uses the original game from `upstream/SNKRX/`. Packaging applies compatibility and optimization patches to copies of upstream files.
 
-| Каталог / модуль | Ответственность |
+| Area | Source |
 | --- | --- |
-| `upstream/SNKRX/` | Исходная игра и движок |
-| `port/main.lua`, `compat.lua` | Цикл 3DS, платформенные API и загрузка ресурсов |
-| `port/ui.lua` | Два экрана, карточки, исходные значки, касания и удержания |
-| `port/audio.lua` | Ленивые SFX, один поток музыки, громкость, ограничение голосов |
-| `port/native_bridge.lua` | Единственная точка загрузки C++ API; версия и доступность ускорений |
-| `port/optimizations.lua`, `perf6.lua` | Проверенные Lua-адаптеры с исходными обработчиками как fallback |
-| `native/snkrx_native.cpp` | Регистрация API, кадровые и диагностические сервисы |
-| `native/optimizations.hpp`, `perf6.hpp` | Численные ускорения, состояние частиц и подготовка рисования |
-| `diagnostics/native/perf5_*.hpp` | Эксперименты; исключены из обычной компиляции |
+| Game loop, platform APIs, and assets | `port/main.lua`, `port/compat.lua` |
+| Dual-screen UI and touch input | `port/ui.lua`, `port/design.lua` |
+| Streaming music and cached sound effects | `port/audio.lua` |
+| Lua optimizations and C++ bindings | `port/optimizations.lua`, `port/perf6.lua`, `port/native_bridge.lua`, `native/` |
+| Benchmark fixtures and experimental code | `tests/`, `diagnostics/`, `experiments/` |
 
-## Интерфейс и ввод
+Hold a card for 0.45 seconds to inspect it on the top screen. Short taps use the original shop actions. In battle, the bottom screen shows the party, HP, cooldowns, and touch controls. Sound uses streamed OGG music and a shared cache of 16 effects with up to 12 concurrent voices. The CTR audio patch restores pitch control, initializes static buffers, and fixes a pause mutex issue.
 
-Нижний экран магазина содержит карточки героев с ценой, знаками классов и числом
-имеющихся копий. Артефакты отображаются значками в магазине, на отдельной вкладке
-с уровнями/XP и в бою. Короткое касание карточки вызывает исходную покупку/прокачку.
-Удержание 0,45 секунды открывает описание на верхнем экране; отпускание после
-удержания не совершает покупку. Описание не расходует генератор случайных чисел игры.
+## Alternate builds
 
-В бою состав, HP, восстановление умений и волны находятся снизу. Верхний экран
-исключает `CharacterHP` из отрисовки группы эффектов, сохраняя сами объекты и
-их обновление. Сообщения о победе/завершении арены выводятся крупно сверху.
-LEFT/RIGHT на сенсорном экране удерживают исходные действия поворота через
-`m1`/`m2`; перемещение стилуса между ними меняет направление. Отпускание и
-смена состояния сбрасывают ввод. Пауза, меню, магазин, выбор артефакта и
-перезапуск доступны стилусом.
-
-## Звук
-
-Исходные OGG входят в игровой архив без повторного ZIP-сжатия, чтобы поиск в
-потоке не требовал распаковки всей песни. Музыка использует `stream`, SFX — общие
-статические буферы с кешем из 16 ресурсов и максимум 12 одновременно звучащих
-эффектов. Громкость тегов применяется к уже играющим голосам. CTR-патч `Source`
-восстанавливает pitch для замедлений музыки и изменения высоты эффектов,
-инициализирует буферы статических Sources и устраняет повторный захват mutex при паузе.
-Звуковой DSP требует пользовательского `/3ds/dspfirm.cdc`; этот файл не
-распространяется с портом. Ошибка устройства не мешает загрузке игры и
-записывается в `boot-status.txt`.
-
-## Отключение ускорений
+Build the standard runtime first, then use `build-lua.ps1 -Original -Native -UI Legacy` for the older UI. Add `-Azahar` for its emulator build. Use `-OutputName` to keep multiple experimental builds side by side under `dist/variants/`.
 
 ```powershell
-scripts/build-native.ps1 -Optimizations Off
-scripts/build-lua.ps1 -Original -Native -Optimizations Off -OutputName snkrx3ds-game-unoptimized
-scripts/build-lua.ps1 -Original -Native -Optimizations Off -OutputName snkrx3ds-game-unoptimized -Azahar
+.\scripts\build-native.ps1 -Optimizations Off
+.\scripts\build-lua.ps1 -Original -Native -Optimizations Off -OutputName snkrx3ds-game-unoptimized
 ```
 
-CMake-флаг `SNKRX_OPTIMIZATIONS=OFF` исключает нативные численные/particle
-реализации, отключает кеш углов, объединение треугольников, подготовку fans
-и передачу владения командами. Lua-флаг отключает установку ускорений и
-оптимизирующие патчи исходной игры. Остаётся только необходимая замена
-`goto` в Group для Lua 5.1. Исправления NaN, матриц, RNG и ожидания кадра,
-а также очистка миров preview остаются исправлениями корректности.
+The unoptimized build keeps correctness and compatibility fixes, including finite steering, transforms, frame pacing, and the Lua 5.1 `Group:update` patch. `-Perf6 Off` disables just the PERF6 changes. `-Prototypes` on `build-native.ps1` enables the PERF5 experimental modules.
 
-Отдельная папка `.tools/lovepotion-luajit-build-unoptimized/` предотвращает
-перезапись обычного runtime. `-Perf6 Off` продолжает отключать только PERF6,
-сохраняя остальные ускорения. `-Prototypes` явно включает диагностический
-код PERF5; обычная сборка его не содержит.
+Run `make` from `experiments/bootstrap/` in the devkitPro shell for the libctru demo. Run `build-lua.ps1` without arguments for the Lua prototype or `build-windows.ps1` for the desktop wrapper.
 
-## Автоматические проверки и воспроизводимость
+## Checks
 
-```powershell
-scripts/test-port.ps1
-scripts/test-lua.ps1
-scripts/test-render.ps1
-scripts/test-audio.ps1
-scripts/benchmark-game.ps1 -Native -RuntimePath .tools/lovepotion-luajit-build/lovepotion.3dsx -Scenario audio -Wait
-scripts/benchmark-game.ps1 -Native -RuntimePath .tools/lovepotion-luajit-build/lovepotion.3dsx -Scenario integration -Wait -TimeoutMinutes 5
-python scripts/verify-game-build.py
-```
+Run `test-lua.ps1`, `test-port.ps1`, `test-render.ps1`, and `test-audio.ps1` from `scripts/` for desktop checks. After building both UI variants for 3DS and Azahar, run `python scripts/verify-game-build.py` to check payloads, licenses, and SD archives.
 
-Интеграционный тест проверяет покупку, отмену касания, удержание без траты
-золота/XP, перестановку, продажу, страницы артефактов, их прокачку, повороты
-стилусом и отпускание, отсутствие дублирующего HUD, паузу, переходы уровней,
-выбор артефакта и перезапуск. Тест звука использует реальные OGG и проверяет
-поток музыки, общий кеш, громкость/pitch, паузу и ограничение голосов.
+The packager sorts archive entries, fixes metadata, and writes source and runtime hashes to `build_manifest.json`. Identical sources and tools produce identical hardware archives.
 
-`normalize-game-archive.py` сортирует ZIP-записи, фиксирует время и права,
-добавляет `build_manifest.json` с исходной ревизией, параметрами, SHA256
-runtime и каждого файла. Повторная упаковка одинаковых исходников одним
-набором инструментов даёт одинаковый `.love` и аппаратный `.3dsx`.
-`verify-game-build.py` проверяет эти хеши, полный набор OGG/BCFNT, одинаковый
-payload аппаратной/эмуляторной сборок и отсутствие диагностических прототипов.
-Результаты запуска и GPU-снимки сохраняются отдельно от исторических PERF6.
+[Performance reports](performance/README.md) · [UI design](design/README.md) · [Initial port plan](port-plan.md)

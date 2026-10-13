@@ -51,7 +51,7 @@ if (-not $SkipConfigure -or -not $configuredPrototype -or -not $configuredOptimi
     & $bash -lc ("/opt/devkitpro/portlibs/3ds/bin/arm-none-eabi-cmake -S '$unixRoot/.tools/lovepotion-src' -B '$unixRoot/.tools/$buildName' -DCMAKE_BUILD_TYPE=Release $luaOptions -DSNKRX_PERF5_PROTOTYPES=$prototypeValue -DSNKRX_OPTIMIZATIONS=$optimizationValue")
     $configureExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
-    if ($configureExit -ne 0) { throw 'Runtime configuration failed. See docs/final-report.md for required portlibs.' }
+    if ($configureExit -ne 0) { throw 'Runtime configuration failed. See docs/build.md for required portlibs.' }
 }
 $ErrorActionPreference = 'Continue' # Compiler warnings are not failures; enforce the exit code.
 & $bash -lc ("cmake --build '$unixRoot/.tools/$buildName' -j 4")

@@ -1,7 +1,7 @@
 """Raw timing summaries and medians; keep diagnostic and stock clocks separate."""
 from pathlib import Path
 import csv,json,statistics,collections
-root=Path(__file__).resolve().parent.parent/'docs/perf6'
+root=Path(__file__).resolve().parent.parent/'docs/performance/perf-06'
 data={}
 for path in sorted(root.glob('*/diagnostic.csv')):
     rows=[{k:float(v) for k,v in r.items()} for r in csv.DictReader(path.open())]

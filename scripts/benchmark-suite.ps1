@@ -1,7 +1,7 @@
 param([string]$BaselineArchive = '.tools\performance-perf2.love',
-    [string]$NewArchive = 'dist\snkrx3ds-game.love',
-    [string]$LegacyArchive = 'dist\snkrx3ds-game-legacy.love',
-    [string]$OutputDir = 'docs\benchmarks', [switch]$Long)
+    [string]$NewArchive = 'dist\release\snkrx3ds-game.love',
+    [string]$LegacyArchive = 'dist\variants\snkrx3ds-game-legacy\snkrx3ds-game-legacy.love',
+    [string]$OutputDir = 'docs\performance\perf-04\benchmarks', [switch]$Long)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $output = Join-Path $projectRoot $OutputDir

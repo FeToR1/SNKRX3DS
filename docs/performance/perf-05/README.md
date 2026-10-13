@@ -13,7 +13,7 @@ This stage preserves upstream SNKRX gameplay, Box2D, both interfaces and the fix
 
 Native particle and dense-enemy-mirror prototypes are **excluded** from release builds. The statistical profiler is also a separate executable/library and creates no sampling thread in the release.
 
-The final default artifacts are `dist/snkrx3ds-game.3dsx` (New), `dist/snkrx3ds-game-legacy.3dsx`, their `-azahar.3dsx` counterparts and SD ZIPs. Their runtime and every archive entry are identical to the tested PERF5 candidates; only ZIP timestamps differ. [Final artifact hashes and sizes](perf5/release-artifacts.json). The New executable is **3,876,440 bytes** (3.70 MiB).
+The historical PERF5 artifacts are `snkrx3ds-game.3dsx` (New), `snkrx3ds-game-legacy.3dsx`, their `-azahar.3dsx` counterparts and SD ZIPs. Their runtime and every archive entry are identical to the tested PERF5 candidates; only ZIP timestamps differ. [Final artifact hashes and sizes](release-artifacts.json). The New executable is **3,876,440 bytes** (3.70 MiB).
 
 ## Measurement and emulator audit
 
@@ -36,15 +36,15 @@ Both runtimes were freshly built with matching renderer, pacing, finite guards, 
 | Lua 5.1 / 16 | 8.09 | 8.08 | 19.112 | 5.66 | 13.887 | 3072.41 |
 | LuaJIT interpreter / 16 | 41.18 | 41.14 | 9.735 | 1.45 | 8.684 | 10.20 |
 
-Evidence: [Lua 5.1 / 8](perf5/release-lua51-same-8/manifest.json), [LuaJIT / 8](perf5/release-luajit-same-8/manifest.json), [Lua 5.1 / 16](perf5/release-lua51-same-16/manifest.json), [LuaJIT / 16](perf5/release-luajit-same-16/manifest.json), adjacent CSVs and [summary](perf5/summary.json).
+Evidence: [Lua 5.1 / 8](release-lua51-same-8/manifest.json), [LuaJIT / 8](release-luajit-same-8/manifest.json), [Lua 5.1 / 16](release-lua51-same-16/manifest.json), [LuaJIT / 16](release-luajit-same-16/manifest.json), adjacent CSVs and [summary](summary.json).
 
-A repeated **unprobed** 16-enemy VM pair with the current harness has identical payload/settings hashes within the pair: Lua 5.1 **8.22 FPS, 18.785 ms/step, 2,865.48 ms debt**; LuaJIT **40.37 FPS, 9.866 ms/step, 6.30 ms debt**. This reproduces the material improvement; small timing differences are not treated as separate optimizations. [Repeat Lua 5.1](perf5/repeat-unprobed-lua51-16/manifest.json), [repeat LuaJIT](perf5/repeat-unprobed-luajit-16/manifest.json).
+A repeated **unprobed** 16-enemy VM pair with the current harness has identical payload/settings hashes within the pair: Lua 5.1 **8.22 FPS, 18.785 ms/step, 2,865.48 ms debt**; LuaJIT **40.37 FPS, 9.866 ms/step, 6.30 ms debt**. This reproduces the material improvement; small timing differences are not treated as separate optimizations. [Repeat Lua 5.1](repeat-unprobed-lua51-16/manifest.json), [repeat LuaJIT](repeat-unprobed-luajit-16/manifest.json).
 
 This is about **1.96×** improvement in fixed-step update cost. FPS improves more because the old loop falls into catch-up: late frame → more updates → still later frame. At 16 enemies, the old VM accumulates roughly three seconds of debt in this ten-second simulation; the new VM finishes near real time. Both retain all owed simulation work.
 
-The 6,000-step / 100-second LuaJIT run averages **38.07 guest / 38.05 host FPS**, 9.732 ms/step, 1.57 steps/presentation and ends with **63.32 ms** debt. The recorded Lua heap rises from roughly 5.5 to 9.6 MiB; this finite-duration result is not proof of a permanent plateau. [Full trace](perf5/luamath-finite-long-16/diagnostic.csv).
+The 6,000-step / 100-second LuaJIT run averages **38.07 guest / 38.05 host FPS**, 9.732 ms/step, 1.57 steps/presentation and ends with **63.32 ms** debt. The recorded Lua heap rises from roughly 5.5 to 9.6 MiB; this finite-duration result is not proof of a permanent plateau. [Full trace](luamath-finite-long-16/diagnostic.csv).
 
-An additional current-harness run with native probes enabled gives New **37.89 FPS**, 10.116 ms/step, 21.18 ms debt; Legacy with the same probe settings and 600 steps gives **39.97 FPS**, 9.797 ms/step, 4.56 ms debt. This is a separate instrumented UI comparison, not an exact repetition of the unprobed VM pair above. [New](perf5/repeat-release-luajit-16/manifest.json), [Legacy](perf5/matched-release-legacy-16/manifest.json).
+An additional current-harness run with native probes enabled gives New **37.89 FPS**, 10.116 ms/step, 21.18 ms debt; Legacy with the same probe settings and 600 steps gives **39.97 FPS**, 9.797 ms/step, 4.56 ms debt. This is a separate instrumented UI comparison, not an exact repetition of the unprobed VM pair above. [New](repeat-release-luajit-16/manifest.json), [Legacy](matched-release-legacy-16/manifest.json).
 
 At **32 enemies**, update remains roughly 17.5–17.8 ms/step before rendering. Real-time FPS is approximately **9**, with growing debt. One CPU cannot sustain 60 simulation steps/s at that cost plus rendering. Removing or suppressing those steps would hide the problem rather than resolve it.
 
@@ -52,15 +52,15 @@ At **32 enemies**, update remains roughly 17.5–17.8 ms/step before rendering. 
 
 The optional 4 ms timer uses upstream [LuaJIT statistical profiling](https://luajit.org/ext_profiler.html). The initial diagnostic crashed with `Undefined Instruction`, PC `0x0003002C`. The Windows buildvm generator saw profiling disabled while target C saw it enabled, producing incompatible VM layouts/dispatch. The conditional now uses the same explicit flag in both builds. The corrected empty run and 16-enemy run completed and exported 995 and 2,471 samples. The ordinary release executable/library checksums were not changed by that diagnostic rebuild.
 
-With the same profiler-capable library, sampling disabled gives **41.19 FPS**; enabled gives **34.72 FPS**. Callback time is 307.83 ms over that ten-second fixture, and dispatch/scheduling adds further cost. These sampled runs locate costs; they are **not release FPS**. [Control](perf5/profiler-fixed-control-16/diagnostic.csv), [sampled trace](perf5/profiler-fixed-timed-16/diagnostic.csv), [stacks](perf5/profiler-fixed-timed-16/time-profile.csv).
+With the same profiler-capable library, sampling disabled gives **41.19 FPS**; enabled gives **34.72 FPS**. Callback time is 307.83 ms over that ten-second fixture, and dispatch/scheduling adds further cost. These sampled runs locate costs; they are **not release FPS**. [Control](profiler-fixed-control-16/diagnostic.csv), [sampled trace](profiler-fixed-timed-16/diagnostic.csv), [stacks](profiler-fixed-timed-16/time-profile.csv).
 
 Within sampled **update** residency, 1,342 / 1,528 samples (87.8%) are interpreter state, 153 (10.0%) native state and 33 (2.2%) GC state. Update has 61.8% of all elapsed-residency samples and drawing 32.5%. Native state includes blocked calls, so these are **instrumented elapsed-residency fractions**, not uninstrumented CPU utilization. They support prioritizing interpreter/table traversal costs. No single leaf dominates: common object updates, group iteration, timers, effects and steering all appear.
 
-The earlier general Lua debug-hook profiler does not balance all LuaJIT C/tail returns; its timed LuaJIT fractions are invalid and excluded. Explicit method scopes are balanced but add substantial overhead. [Lua 5.1 call tree](perf5/call-profile.md) provides call volume and inclusive/exclusive diagnostic timings, not production FPS.
+The earlier general Lua debug-hook profiler does not balance all LuaJIT C/tail returns; its timed LuaJIT fractions are invalid and excluded. Explicit method scopes are balanced but add substantial overhead. [Lua 5.1 call tree](call-profile.md) provides call volume and inclusive/exclusive diagnostic timings, not production FPS.
 
 ### Physics after the finite-vector fix
 
-The diagnostic timer override changes only Box2D's empty timing implementation, not solver code. In the corrected 32-enemy / 600-step trace: **zero bad bodies**, TOI averages **0.02285 ms/step**, total native Box2D **1.590 ms/step**, and update **17.795 ms/step**. The 310 ms TOI collapse is gone. Collision callbacks average 0.645 ms/step inside the binding; timings are nested, so they must not all be added as disjoint categories. [Raw physics phases](perf5/fixed-physics-phases-32/diagnostic.csv).
+The diagnostic timer override changes only Box2D's empty timing implementation, not solver code. In the corrected 32-enemy / 600-step trace: **zero bad bodies**, TOI averages **0.02285 ms/step**, total native Box2D **1.590 ms/step**, and update **17.795 ms/step**. The 310 ms TOI collapse is gone. Collision callbacks average 0.645 ms/step inside the binding; timings are nested, so they must not all be added as disjoint categories. [Raw physics phases](fixed-physics-phases-32/diagnostic.csv).
 
 ## Experiments rejected from release
 
@@ -79,13 +79,13 @@ Prototype code is retained for review behind `build-native.ps1 -Prototypes`. It 
 ## Validation
 
 - Desktop port/render checks pass, including zero-vector and zero-limit regressions.
-- Release native tests pass: 500 UID/RNG, 1,000 wander, 300 rectangles, 300 separation, 400 force, 400 paired actual-Box2D steps, 64 previews with GC and 100 retained-text cases. [Results](perf5/release-native-correctness.txt).
-- Render capture is byte-identical on both screens against the unbatched reference: rounded geometry, alpha/order and transformed direct/retained text. [Hashes](perf5/release-render-pixels.json).
-- New UI tests cover touch, purchases/prices, saved state, lock/reroll, reorder/reserves/sale, passive paging, XP, pause, level progression, death/restart and large-party layout. [Results](perf5/release-integration-new.txt).
-- Legacy tests cover actual controller/touch handlers, purchases/save, steering, original pause/resume, level/shop transition and death/restart. [Results](perf5/release-integration-legacy.txt).
+- Release native tests pass: 500 UID/RNG, 1,000 wander, 300 rectangles, 300 separation, 400 force, 400 paired actual-Box2D steps, 64 previews with GC and 100 retained-text cases. [Results](release-native-correctness.txt).
+- Render capture is byte-identical on both screens against the unbatched reference: rounded geometry, alpha/order and transformed direct/retained text. [Hashes](release-render-pixels.json).
+- New UI tests cover touch, purchases/prices, saved state, lock/reroll, reorder/reserves/sale, passive paging, XP, pause, level progression, death/restart and large-party layout. [Results](release-integration-new.txt).
+- Legacy tests cover actual controller/touch handlers, purchases/save, steering, original pause/resume, level/shop transition and death/restart. [Results](release-integration-legacy.txt).
 - Packaging verifies original main preserved verbatim as `snkrx.lua`, 50 unchanged upstream Lua modules, only four expected upstream patches, equivalent hardware/emulator archives, New/Legacy config-only difference, licenses and absence of test/prototype payloads.
 
-Ordinary production startup passed for New and Legacy: unchanged archive, random seed, no injected fixture or profiler, both screens reach the menu and the emulator process stays alive for 30 seconds. This checks first-frame startup and host process lifetime; sustained guest progression is verified by the separate integration/combat fixtures. [New](perf5/release-production-new.txt), [Legacy](perf5/release-production-legacy.txt).
+Ordinary production startup passed for New and Legacy: unchanged archive, random seed, no injected fixture or profiler, both screens reach the menu and the emulator process stays alive for 30 seconds. This checks first-frame startup and host process lifetime; sustained guest progression is verified by the separate integration/combat fixtures. [New](release-production-new.txt), [Legacy](release-production-legacy.txt).
 
 ### Ordinary stock-loop combat
 
@@ -100,7 +100,7 @@ These tests leave the runtime's ordinary `love.run` in place, purchase all four 
 
 The extended stock-loop scene records 37.60 seconds of combat and a 4.76→8.51 MiB heap, with max 8.60 MiB. The New projectile fixture includes 16–18 enemies, versus 16 in Legacy: these ordinary runs do not maintain identical trajectories or equal simulated duration. Their UI FPS difference is not an isolated UI-cost estimate. Temporary low FPS and catch-up remain; **stable 30–40 FPS for every roster is not established**.
 
-Raw data and exact injected sources: [8 enemies](perf5/stock-new-colors-8/summary.json), [extended 16](perf5/stock-new-long-colors-16/summary.json), [New level 3](perf5/stock-new-projectiles-level3-16/summary.json), [Legacy level 3](perf5/stock-legacy-projectiles-level3-16/summary.json). Each folder includes the CSV, fixture, game/runtime/settings hashes and result.
+Raw data and exact injected sources: [8 enemies](stock-new-colors-8/summary.json), [extended 16](stock-new-long-colors-16/summary.json), [New level 3](stock-new-projectiles-level3-16/summary.json), [Legacy level 3](stock-legacy-projectiles-level3-16/summary.json). Each folder includes the CSV, fixture, game/runtime/settings hashes and result.
 
 ### Architectural conclusions
 
@@ -125,13 +125,13 @@ Both screens are cleared in the GPU tests. Native C2D runs have 30 warmup and 18
 | 128 sprites | 0.180 | 3.699 | 11.492 |
 | 128 rotated particle quads | 0.282 | 3.812 | 11.379 |
 
-[Native source/trace/settings](perf5/native-current/manifest.json), [LÖVEPotion traces](perf5/summary.json). Native and LÖVEPotion font rasterization differ; native particle quads use the test texture while LÖVEPotion draws solid rectangles. These are fixed quantity/API preparation comparisons, not byte-identical image comparisons or game-entity updates. Native text also has material preparation cost. Differences between columns include Lua/API/transform/command construction overhead; they cannot all be assigned to the VM alone.
+[Native source/trace/settings](native-current/manifest.json), [LÖVEPotion traces](summary.json). Native and LÖVEPotion font rasterization differ; native particle quads use the test texture while LÖVEPotion draws solid rectangles. These are fixed quantity/API preparation comparisons, not byte-identical image comparisons or game-entity updates. Native text also has material preparation cost. Differences between columns include Lua/API/transform/command construction overhead; they cannot all be assigned to the VM alone.
 
-The original runtime's empty draw reports roughly **15.32 ms**, yet empty native and LÖVEPotion loops reach 60 FPS. Most of that apparent drawing cost was synchronization waiting inside the first clear. The release moves it into the explicit wait phase; empty preparation is 0.038 ms. This is attribution and corrected pacing, not a claim that the GPU became 400× faster. [Original empty traces](perf5/empty-official/diagnostic.csv), [release empty](perf5/release-empty/diagnostic.csv).
+The original runtime's empty draw reports roughly **15.32 ms**, yet empty native and LÖVEPotion loops reach 60 FPS. Most of that apparent drawing cost was synchronization waiting inside the first clear. The release moves it into the explicit wait phase; empty preparation is 0.038 ms. This is attribution and corrected pacing, not a claim that the GPU became 400× faster. [Original empty traces](empty-official/diagnostic.csv), [release empty](release-empty/diagnostic.csv).
 
 ### Subsystem isolation
 
-The earlier control runtime's static empty arena and frozen objects reach 59.97/59.73 FPS respectively, but its first-clear synchronization is still included in the 15.2 ms draw measurement. [Static](perf5/static-game/diagnostic.csv), [frozen objects](perf5/render-only-game/diagnostic.csv).
+The earlier control runtime's static empty arena and frozen objects reach 59.97/59.73 FPS respectively, but its first-clear synchronization is still included in the 15.2 ms draw measurement. [Static](static-game/diagnostic.csv), [frozen objects](render-only-game/diagnostic.csv).
 
 The following release tests use the same runtime, four heroes, 32-enemy target, **240 identical fixed-step counts**, one step per presentation and a virtual game clock. They isolate work rather than demonstrate real-time gameplay FPS. A subsystem is disabled only in the fixture, after the same warmup.
 
@@ -144,18 +144,18 @@ The following release tests use the same runtime, four heroes, 32-enemy target, 
 | No timer updates | 18.071 | 18.692 | 346.7 |
 | Draw callbacks with graphics submissions suppressed | 17.050 | 5.220 | 167.7 |
 
-[Trace summary](perf5/summary.json); raw inputs/CSVs reside in `perf5/release-isolate-*-32/`. Disabling physics/steering changes positions, contacts and attacks. Stopping timers prevents expiry; stopping effects updates prevents effect removal. Their object counts therefore differ, and the deltas cannot be summed as disjoint CPU costs or used as shipping behavior. Timer removal actually becomes slower as objects accumulate. Suppressing graphics submissions retains draw callback execution/RNG but removes drawing APIs only; it is not zero draw-side Lua cost.
+[Trace summary](summary.json); raw inputs/CSVs reside in `release-isolate-*-32/`. Disabling physics/steering changes positions, contacts and attacks. Stopping timers prevents expiry; stopping effects updates prevents effect removal. Their object counts therefore differ, and the deltas cannot be summed as disjoint CPU costs or used as shipping behavior. Timer removal actually becomes slower as objects accumulate. Suppressing graphics submissions retains draw callback execution/RNG but removes drawing APIs only; it is not zero draw-side Lua cost.
 
 ## Reproduction
 
 Pinned sources: SNKRX `6b93a64d694d59472375467648868ae4521d6706`; LÖVEPotion 3.0.2 `7f2b36a4fb472287dbb9c55151dbd8b26410b376`; LuaJIT `c6ffc141a8762b41703f9287d63d93622a13dd8f`; lua-https `e1b77046dd3cf1a9f61ddeb63cb39d47c844c089`. Backend Release uses `-O2`; native module/interpreter use `-O3`, hard-float, native `-ffp-contract=off`. Build metadata and source hashes accompany datasets. The 32-bit Windows host compiler archive is checksum pinned by the LuaJIT build script.
 
 ```powershell
-scripts/build-luajit.ps1
-scripts/build-native.ps1 -Lua LuaJIT
-scripts/build-lua.ps1 -Original -Native -UI New -CustomRuntime .tools/lovepotion-luajit-build/lovepotion.3dsx -OutputName snkrx3ds-perf5
-python scripts/run-perf5.py replay-16 --runtime-path .tools/lovepotion-luajit-build/lovepotion.3dsx --game dist/snkrx3ds-perf5.love --native --early-frame --policy real --enemies 16 --steps 600 --frames 1200 --probe
-python scripts/run-release-stress.py replay-stock-16 --game dist/snkrx3ds-perf5.love --enemies 16 --frames 300 --roster projectiles --level 3
+.\scripts\build-luajit.ps1
+.\scripts\build-native.ps1 -Lua LuaJIT
+.\scripts\build-lua.ps1 -Original -Native -UI New -CustomRuntime .tools/lovepotion-luajit-build/lovepotion.3dsx -OutputName snkrx3ds-perf5
+python scripts/run-perf5.py replay-16 --runtime-path .tools/lovepotion-luajit-build/lovepotion.3dsx --game dist/variants/snkrx3ds-perf5/snkrx3ds-perf5.love --native --early-frame --policy real --enemies 16 --steps 600 --frames 1200 --probe
+python scripts/run-release-stress.py replay-stock-16 --game dist/variants/snkrx3ds-perf5/snkrx3ds-perf5.love --enemies 16 --frames 300 --roster projectiles --level 3
 python scripts/summarize-perf5.py
 ```
 

@@ -4,7 +4,7 @@ import csv, datetime, hashlib, json, os, shutil, subprocess
 from zipfile import ZipFile
 
 root = Path(__file__).resolve().parent.parent
-dest = root / 'docs/perf6'
+dest = root / 'docs/performance/perf-06'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 def write(name, data):
@@ -38,13 +38,20 @@ environment.update(runtime_sha256=digest(runtime), emulator_version='2126.2', em
     date=datetime.datetime.now().astimezone().isoformat(), hash_seed='CTR PS random service; independent of gameplay RNG')
 write('environment.json', environment)
 artifacts = {}
-for name in ('snkrx3ds-game', 'snkrx3ds-game-legacy', 'snkrx3ds-perf6-debug'):
+artifact_dirs = {
+    'snkrx3ds-game': root / 'dist/release',
+    'snkrx3ds-game-legacy': root / 'dist/variants/snkrx3ds-game-legacy',
+    'snkrx3ds-perf6-debug': root / 'dist/variants/snkrx3ds-perf6-debug',
+}
+for name, directory in artifact_dirs.items():
     for suffix in ('.3dsx', '-azahar.3dsx', '.love', '-sd.zip'):
-        path = root / 'dist' / (name + suffix)
+        path = directory / (name + suffix)
         assert path.is_file(),path
         artifacts[path.relative_to(root).as_posix()] = {'bytes': path.stat().st_size, 'sha256': digest(path)}
 write('release-artifacts.json', {'runtime_sha256': digest(runtime), 'artifacts': artifacts})
-with ZipFile(root / 'dist/snkrx3ds-game-legacy.3dsx') as legacy, ZipFile(root / 'dist/snkrx3ds-perf6-debug.3dsx') as debug:
+legacy_build = artifact_dirs['snkrx3ds-game-legacy'] / 'snkrx3ds-game-legacy.3dsx'
+debug_build = artifact_dirs['snkrx3ds-perf6-debug'] / 'snkrx3ds-perf6-debug.3dsx'
+with ZipFile(legacy_build) as legacy, ZipFile(debug_build) as debug:
     assert legacy.namelist() == debug.namelist()
     assert all(legacy.read(name) == debug.read(name) for name in legacy.namelist())
 for name in ('port-test-result.txt', 'render-test-result.txt'):

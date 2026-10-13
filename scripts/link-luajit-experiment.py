@@ -61,5 +61,5 @@ metadata={'lua':a.lua, 'source_commit':commit if a.lua=='luajit' else None,'jit'
           'timer_object':str(a.timer_object) if a.timer_object else None,
           'hash_seed':'CTR PS_GenerateRandomBytes' if a.keep_lua else 'exploratory; see initial prototype build',
           'note':'Same compiled backend objects; matched public headers when --keep-lua uses the full LuaJIT build. Diagnostic library overrides require their own tests.'}
-(root/'docs/perf5'/ (a.output+'-build.json')).write_text(json.dumps(metadata,indent=2)+'\n')
+(root/'docs/performance/perf-05'/ (a.output+'-build.json')).write_text(json.dumps(metadata,indent=2)+'\n')
 print('Linked experimental runtime '+a.output)

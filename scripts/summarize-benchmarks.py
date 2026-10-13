@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import mean
 
 root = Path(__file__).resolve().parent.parent
-folder = root / 'docs/benchmarks'
+folder = root / 'docs/performance/perf-04/benchmarks'
 result = {}
 for path in sorted(folder.glob('*-frame-metrics.csv')):
     case = path.name.removesuffix('-frame-metrics.csv')

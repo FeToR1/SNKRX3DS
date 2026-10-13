@@ -14,7 +14,7 @@ def game(mode,ui='New'):
 def diagnostic(case,mode,enemies,*extra):
     run('python','scripts/run-perf5.py',case,'--runtime-path',runtime,'--game',game(mode),
         '--native','--early-frame','--policy','real','--enemies',enemies,
-        '--steps',600,'--frames',1200,'--output-root','docs/perf6',*extra)
+        '--steps',600,'--frames',1200,'--output-root','docs/performance/perf-06',*extra)
 if a.phase=='final-control':
     for repeat in range(1,4):
         for enemies in (16,32):diagnostic(f'final-none-{enemies}-r{repeat}','none',enemies)
@@ -31,7 +31,7 @@ elif a.phase=='combined':
     for mode in ('none','objects','graphics','batch'):
         for enemies in (16,32):
             for repeat in range(1,4):
-                assert (root/'docs/perf6'/f'ind-{mode}-{enemies}-r{repeat}'/'manifest.json').exists()
+                assert (root/'docs/performance/perf-06'/f'ind-{mode}-{enemies}-r{repeat}'/'manifest.json').exists()
     for repeat in range(1,4):
         for enemies in (16,32):
             diagnostic(f'combined-{a.candidate}-{enemies}-r{repeat}',a.candidate,enemies)
@@ -46,13 +46,13 @@ elif a.phase=='stock':
                     run('python','scripts/run-release-stress.py',case,'--game',control/'new.love' if mode=='none' else game(mode),
                         '--runtime',control/'runtime.3dsx' if mode=='none' else runtime,'--enemies',enemies,'--frames',600,'--steps',600,
                         '--roster',roster,'--level',hero_level,'--arena-level',stage,
-                        '--output-root','docs/perf6')
+                        '--output-root','docs/performance/perf-06')
 elif a.phase in ('deterministic','equivalence'):
     for enemies in (16,32):
         for mode in ('none','objects','graphics',a.candidate):
             run('python','scripts/run-perf5.py',f'{a.phase}-{mode}-{enemies}',
                 '--runtime-path',runtime,'--game',game(mode),'--native','--early-frame',
                 '--policy','one','--virtual-clock','--enemies',enemies,'--steps',600,
-                '--frames',600,'--output-root','docs/perf6',*(['--ordered-triggers'] if a.phase=='equivalence' else []))
+                '--frames',600,'--output-root','docs/performance/perf-06',*(['--ordered-triggers'] if a.phase=='equivalence' else []))
 elif a.phase=='profile':
     diagnostic(f'profile-{a.candidate}-32',a.candidate,32,'--scopes','--probe')

@@ -9,7 +9,7 @@ for k,v in [('cpu_clock_percentage','100'),('frame_limit','100'),('resolution_fa
  assert re.search('^'+k+'='+v+r'\r?$',settings.decode(),re.M),k
 game=root/'.tools'/f'perf6-{a.mode}-new.love';runtime=root/'.tools/perf6-candidate.3dsx'
 subprocess.run(['powershell','-NoProfile','-File',str(root/'scripts/benchmark-game.ps1'),'-GameArchive',str(game),'-RuntimePath',str(runtime),'-Native','-Scenario','perf6-mass','-Wait','-TimeoutMinutes','4'],check=True,cwd=root)
-dest=root/'docs/perf6'/f'mass-{a.mode}-r{a.repeat}';dest.mkdir(exist_ok=True)
+dest=root/'docs/performance/perf-06'/f'mass-{a.mode}-r{a.repeat}';dest.mkdir(exist_ok=True)
 for n in ('benchmark.txt','mass.json','mass-top.bgr','mass-bottom.bgr','mass-top.size','mass-bottom.size'):
  shutil.copy2(sd/'save/snkrx3ds-benchmark'/n,dest/n)
 (dest/'test.lua').write_bytes((root/'tests/azahar-perf6-mass.lua').read_bytes())

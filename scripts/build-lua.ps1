@@ -10,9 +10,17 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $runtimeDir = Join-Path $projectRoot '.tools\lovepotion-3.0.2'
 $archivePath = Join-Path $runtimeDir 'runtime.zip'
 $runtimePath = Join-Path $runtimeDir 'lovepotion.3dsx'
-$outputDir = Join-Path $projectRoot 'dist'
-$targetName = if ($Original) { 'snkrx3ds-game' } else { 'snkrx3ds-lua' }
-if ($OutputName) { $targetName = $OutputName }
+$gameName = if ($Optimizations -eq 'Off') { 'snkrx3ds-game-unoptimized' }
+    elseif (-not $Native -and -not $CustomRuntime) { 'snkrx3ds-game-stock' }
+    else { 'snkrx3ds-game' }
+$targetName = if ($OutputName) { $OutputName }
+    elseif (-not $Original) { 'snkrx3ds-lua' }
+    elseif ($UI -eq 'Legacy') { "$gameName-legacy" }
+    else { $gameName }
+$isRelease = $Original -and $Native -and $UI -eq 'New' -and $targetName -eq 'snkrx3ds-game' -and
+    -not $CustomRuntime -and $NativeMath -eq 'Auto' -and $Perf6 -eq 'Auto' -and $Optimizations -eq 'On'
+$variantPath = if ($isRelease) { 'release' } else { "variants\$targetName" }
+$outputDir = Join-Path $projectRoot "dist\$variantPath"
 $gamePath = Join-Path $outputDir ($targetName + '.love')
 $outputPath = Join-Path $outputDir ($targetName + '.3dsx')
 $runtimeUrl = 'https://github.com/lovebrew/lovepotion/releases/download/3.0.2/Nintendo.3DS-8c7140b.zip'
@@ -56,7 +64,9 @@ if ($Perf6 -ne 'Off' -and (-not $Native -or -not [System.Text.Encoding]::ASCII.G
 
 $provenanceRuntime = $runtimePath
 if ($Azahar) {
-    $patchedPath = Join-Path $runtimeDir ($targetName + '-runtime-azahar.3dsx')
+    $patchedDir = Join-Path $runtimeDir $variantPath
+    New-Item -ItemType Directory -Path $patchedDir -Force | Out-Null
+    $patchedPath = Join-Path $patchedDir 'runtime-azahar.3dsx'
     $sdPath = if ($Original) { 'sdmc:/snkrx3ds-game.3dsx' } else { 'sdmc:/lovepotion.3dsx' }
     & (Join-Path $PSScriptRoot 'patch-lovepotion-azahar.ps1') -InputPath $runtimePath -OutputPath $patchedPath -ApplicationPath $sdPath
     $runtimePath = $patchedPath

@@ -20,7 +20,7 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parent.parent
 output = root / '.tools/snkrx3ds-benchmark.love'
 baseline = args.baseline
-with ZipFile(args.game or root / 'dist/snkrx3ds-game.love') as source, ZipFile(output, 'w', ZIP_DEFLATED) as target:
+with ZipFile(args.game or root / 'dist/release/snkrx3ds-game.love') as source, ZipFile(output, 'w', ZIP_DEFLATED) as target:
     for item in source.infolist():
         data = source.read(item.filename)
         if item.filename == 'conf.lua':

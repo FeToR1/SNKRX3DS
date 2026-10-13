@@ -5,7 +5,7 @@ import statistics
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 summaries={}
-for path in sorted((root/'docs/perf5').glob('*/diagnostic.csv')):
+for path in sorted((root/'docs/performance/perf-05').glob('*/diagnostic.csv')):
     rows=[{k:float(v) for k,v in r.items()} for r in csv.DictReader(path.open())]
     g=sum(r['guest_ms'] for r in rows); h=sum(r['host_ms'] for r in rows)
     steps=sum(r['steps'] for r in rows); updates=sum(r['update_ms'] for r in rows)
@@ -32,4 +32,4 @@ for path in sorted((root/'docs/perf5').glob('*/diagnostic.csv')):
     print(path.parent.name, 'FPS',round(data['guest_fps'],2),'host',round(data['host_fps'],2) if data['host_fps'] else '-',
           'step',round(data['update_ms_per_step'],3) if steps else '-', 'steps/present',round(data['steps_per_present'],2),
           'draw',round(data['draw_ms_per_present'],3),'debt',round(data['end_debt_ms'],2))
-(root/'docs/perf5/summary.json').write_text(json.dumps(summaries,indent=2)+'\n')
+(root/'docs/performance/perf-05/summary.json').write_text(json.dumps(summaries,indent=2)+'\n')

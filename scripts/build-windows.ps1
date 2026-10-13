@@ -6,10 +6,11 @@ Add-Type -AssemblyName System.IO.Compression
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $upstreamPath = Join-Path $projectRoot 'upstream\SNKRX'
 $runtimePath = Join-Path $upstreamPath 'engine\love'
-$outputDir = Join-Path $projectRoot 'dist\SNKRX-Windows'
+$variantDir = Join-Path $projectRoot 'dist\variants\snkrx3ds-windows'
+$outputDir = Join-Path $variantDir 'app'
 $gamePath = Join-Path $outputDir 'SNKRX.love'
 $exePath = Join-Path $outputDir 'SNKRX.exe'
-$zipPath = Join-Path $projectRoot 'dist\SNKRX-Windows.zip'
+$zipPath = Join-Path $variantDir 'snkrx3ds-windows.zip'
 
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 if (Test-Path -LiteralPath $gamePath) { Remove-Item -LiteralPath $gamePath }

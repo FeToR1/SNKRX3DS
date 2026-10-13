@@ -4,7 +4,7 @@ import os,json,hashlib,subprocess,time,re,shutil
 root=Path(__file__).resolve().parent.parent
 sd=Path(os.environ['APPDATA'])/'Azahar/sdmc'
 folder=sd/'snkrx3ds-perf5'; folder.mkdir(exist_ok=True)
-dest=root/'docs/perf5/native-current'; dest.mkdir(exist_ok=True)
+dest=root/'docs/performance/perf-05/native-current'; dest.mkdir(exist_ok=True)
 config=sd.parent/'config/qt-config.ini'; settings=config.read_bytes()
 for key,value in [('cpu_clock_percentage','100'),('frame_limit','100'),('resolution_factor','1'),('is_new_3ds','true')]:
     assert re.search(r'^'+key+'='+value+r'\r?$',settings.decode(),re.M),key

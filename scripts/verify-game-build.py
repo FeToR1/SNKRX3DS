@@ -14,10 +14,16 @@ p.add_argument('--perf6',choices=('off','objects','graphics','batch','both','bot
 p.add_argument('--optimizations',choices=('on','off'),default='on')
 a=p.parse_args()
 runtime = a.runtime.read_bytes()
+def artifact_dir(name):
+    if name == 'snkrx3ds-game':
+        return root / 'dist/release'
+    return root / 'dist/variants' / name
+
 def check(name, ui):
-    binary = root / f'dist/{name}.3dsx'
+    directory = artifact_dir(name)
+    binary = directory / f'{name}.3dsx'
     assert binary.read_bytes().startswith(runtime), 'Unexpected hardware runtime prefix'
-    with ZipFile(binary) as game, ZipFile(root / f'dist/{name}-azahar.3dsx') as emulator, ZipFile(root / f'dist/{name}.love') as archive:
+    with ZipFile(binary) as game, ZipFile(directory / f'{name}-azahar.3dsx') as emulator, ZipFile(directory / f'{name}.love') as archive:
         assert game.namelist() == emulator.namelist() == archive.namelist()
         for entry in game.namelist():
             assert game.read(entry) == emulator.read(entry) == archive.read(entry), entry
@@ -53,14 +59,14 @@ def check(name, ui):
             else: untouched += 1
         expected_changes = {'engine/game/gameobject.lua', 'engine/game/group.lua', 'objects.lua', 'player.lua'} if a.optimizations == 'on' else {'engine/game/group.lua'}
         assert set(changes) == expected_changes, changes
-    with ZipFile(root / f'dist/{name}-sd.zip') as sd:
+    with ZipFile(directory / f'{name}-sd.zip') as sd:
         assert sd.namelist() == [f'3ds/{name}/{name}.3dsx']
         assert sd.read(sd.namelist()[0]) == binary.read_bytes()
     print(f'PASS: {name}: {untouched} unchanged upstream Lua modules, {len(changes)} expected patches; assets, provenance, production archive parity and SD ZIP')
     print(f'{binary.stat().st_size} bytes; SHA256 {hashlib.sha256(binary.read_bytes()).hexdigest()}')
 check(a.new, 'New')
 check(a.legacy, 'Legacy')
-with ZipFile(root / f'dist/{a.new}.love') as new, ZipFile(root / f'dist/{a.legacy}.love') as legacy:
+with ZipFile(artifact_dir(a.new) / f'{a.new}.love') as new, ZipFile(artifact_dir(a.legacy) / f'{a.legacy}.love') as legacy:
     assert new.namelist() == legacy.namelist()
     for entry in new.namelist():
         if entry not in ('port_config.lua','build_manifest.json'): assert new.read(entry) == legacy.read(entry), entry

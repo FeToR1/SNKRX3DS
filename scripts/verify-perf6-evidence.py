@@ -1,7 +1,7 @@
 """Assert visual equivalence and equal-work fixtures from saved raw artifacts."""
 from pathlib import Path
 import hashlib,json,csv
-root=Path(__file__).resolve().parent.parent/'docs/perf6'
+root=Path(__file__).resolve().parent.parent/'docs/performance/perf-06'
 modes={}
 for p in sorted(root.glob('check-*/manifest.json')):
     d=json.loads(p.read_text());modes[d['mode']]=d

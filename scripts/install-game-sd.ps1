@@ -1,5 +1,5 @@
 param([Parameter(Mandatory)][ValidatePattern('^[A-Za-z]:\\?$')][string]$Drive,
-    [string]$BuildPath = 'dist\snkrx3ds-game.3dsx')
+    [string]$BuildPath = 'dist\release\snkrx3ds-game.3dsx')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $root = $Drive.TrimEnd('\') + '\'
@@ -47,6 +47,6 @@ foreach ($name in $firmware.Keys) {
 }
 @{card=$root; label=$disk.VolumeName; installed=$target; bytes=$bytes.Length; sha256=$hash;
   backup=$backupDir; firmware_unchanged=$firmware} | ConvertTo-Json |
-  Set-Content -LiteralPath (Join-Path $projectRoot 'dist\sd-installation.json') -Encoding UTF8
+  Set-Content -LiteralPath (Join-Path $projectRoot '.tools\sd-installation.json') -Encoding UTF8
 Write-Output "Installed: $target ($($bytes.Length) bytes); SHA256 $hash"
 Write-Output "Previous game backup: $backupDir; firmware checksums unchanged."
