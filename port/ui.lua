@@ -293,7 +293,7 @@ function U.move(id, x, y)
   if p and p.id == id then
     local b = hit(x, y)
     if p.button.control and b and b.control then p.button = b end
-    p.inside = b and b.id == p.button.id and b.target == p.button.target
+    p.inside = b ~= nil and b.id == p.button.id and b.target == p.button.target
     if not p.inside then p.started = love.timer.getTime() end
   end
 end

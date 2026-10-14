@@ -194,18 +194,22 @@ function T.install()
       elseif T.stage == 'steer' and frame > T.at+120 then
         assert(input.move_left.down and not input.move_right.down, 'Stylus left did not reach upstream input')
         capture('arena')
+        require('ui').move('hold-test', 0, 0)
+        T.at, T.stage = frame, 'steer-outside'
+      elseif T.stage == 'steer-outside' and frame > T.at+12 then
+        assert(not input.move_left.down and not input.move_right.down, 'Stylus kept steering outside the buttons')
         local ui = require('ui')
         local right
         for _, b in ipairs(ui.buttons) do if b.id == 'turn-right' then right = b end end
         ui.move('hold-test', right.x+8, right.y+8); T.held = right
-        T.at = frame; T.stage = 'die'
-      elseif T.stage == 'die' and frame > T.at+120 then
+        T.at, T.stage = frame, 'steer-right'
+      elseif T.stage == 'steer-right' and frame > T.at+120 then
         assert(input.move_right.down and not input.move_left.down, 'Stylus drag did not switch turn direction')
         releaseHold(); T.stage, T.at = 'steer-release', frame
       elseif T.stage == 'steer-release' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         assert(not input.move_left.down and not input.move_right.down, 'Stylus release left steering stuck')
         CharacterHP.draw = T.originalHP
-        passed('Stylus holds turn left/right, drag switches sides, release stops; upper screen excludes team HUD')
+        passed('Stylus holds turn left/right, leaving and releasing stop steering, upper screen excludes team HUD')
         click('classes'); T.stage, T.at = 'classes-draw', frame
       elseif T.stage == 'classes-draw' and frame > T.at+12 and T.draws > (T.clickedDraw or 0)+4 then
         capture('classes'); click('pause'); T.stage, T.at = 'pause', frame
